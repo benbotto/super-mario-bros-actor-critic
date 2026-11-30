@@ -1,0 +1,32 @@
+# Super Mario Bros. Actor Critic
+
+An actor critic agent for Super Mario Bros.
+
+### Custom Stable Retro Integration
+
+A Super Mario Bros. integration is included in
+[Stable Retro](https://stable-retro.farama.org/), but this implementation uses
+_Player "float" State_ to check if Mario has reached the flag at the end of the
+level as part of the `done` condition. There is a RAM map for Super Mario Bros.,
+[here](https://datacrystal.tcrf.net/wiki/Super_Mario_Bros./RAM_map).
+
+`gym-retro-integration`, an optional part of
+[Stable Retro](https://github.com/Farama-Foundation/stable-retro), was used to
+verify the address and write the
+[`custom-integrations/data.json`](custom-integrations/data.json)
+file. (See Stable Retro's
+[Game Integration](https://stable-retro.farama.org/integration/) page.)
+
+```
+sudo apt install build-essential cmake git zlib1g-dev pkg-config capnproto \
+  libcapnp-dev qtbase5-dev libqt5opengl5-dev libgl-dev mesa-common-dev \
+  libglu1-mesa-dev
+git clone https://github.com/farama-foundation/stable-retro.git
+cd stable-retro
+mkdir build
+cd build
+cmake .. -DBUILD_UI=ON
+make -j12
+./gym-retro-integration
+```
+
