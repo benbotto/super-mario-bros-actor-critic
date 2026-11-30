@@ -1,16 +1,32 @@
 {
+  "crop": [
+    0,
+    0,
+    0,
+    0
+  ],
   "done": {
     "variables": {
-      "lives": {
+      "float": {
         "op": "equal",
-        "reference": -1
+        "reference": 3
+      },
+      "state": {
+        "op": "equal",
+        "reference": 11
       }
     }
   },
   "reward": {
     "variables": {
+      "float": {
+        "measurement": "absolute",
+        "op": "equal",
+        "reference": 3,
+        "reward": 100.0
+      },
       "xscrollLo": {
-        "reward": 1
+        "reward": 1.0
       }
     }
   }

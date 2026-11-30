@@ -28,6 +28,10 @@
       "address": 1912,
       "type": "|i1"
     },
+    "state": {
+      "address": 14,
+      "type": "|u1"
+    },
     "time": {
       "address": 2040,
       "type": ">n3"

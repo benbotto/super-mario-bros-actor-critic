@@ -6,15 +6,21 @@ An actor critic agent for Super Mario Bros.
 
 A Super Mario Bros. integration is included in
 [Stable Retro](https://stable-retro.farama.org/), but this implementation uses
-_Player "float" State_ to check if Mario has reached the flag at the end of the
-level as part of the `done` condition. There is a RAM map for Super Mario Bros.,
+some custom data for the `done` condition and `reward`.
+
+1. When `Player "float" State == 3` (sliding down flag), `done` is set and
+100 reward is added.
+2. When `Player "state" == 11` (dying), `done` is set.
+
+There is a RAM map for Super Mario Bros.,
 [here](https://datacrystal.tcrf.net/wiki/Super_Mario_Bros./RAM_map).
 
 `gym-retro-integration`, an optional part of
 [Stable Retro](https://github.com/Farama-Foundation/stable-retro), was used to
-verify the address and write the
-[`custom-integrations/data.json`](custom-integrations/data.json)
-file. (See Stable Retro's
+verify the addresses and write the
+[`custom-integrations/data.json`](custom-integrations/data.json) and
+[`custom-integrations/scenario.json`](custom-integrations/scenario.json)
+files. (See Stable Retro's
 [Game Integration](https://stable-retro.farama.org/integration/) page.)
 
 ```
