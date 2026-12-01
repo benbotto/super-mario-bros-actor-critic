@@ -6,8 +6,8 @@ services:
       context: ./
       dockerfile: ./docker/Dockerfile
     volumes:
-    - ./src:/app
-    - ./custom-integrations:/custom-integrations
+    - ./src:/app/src
+    - ./custom-integrations:/app/custom-integrations
     image: super-mario-bros-actor-critic
     user: "${UID:-1000}:${UID:-1000}"
 

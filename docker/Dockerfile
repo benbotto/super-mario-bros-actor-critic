@@ -3,6 +3,8 @@ FROM python:3.12.16-trixie
 # This hides Tensorflow's verbose info logs.
 ENV TF_CPP_MIN_LOG_LEVEL=3
 
+WORKDIR /app
+
 # Container runs as uid:gid 1000:1000 by default.
 RUN groupadd -g 1000 dev && \
     useradd -u 1000 -g dev -m -s /bin/bash dev
@@ -17,9 +19,5 @@ RUN pip install --upgrade \
   pillow==13.0.0 \
   tensorflow[and-cuda]==2.22.0rc1
 
-RUN python -m stable_retro.import /roms
-
-WORKDIR /app
-
 ENTRYPOINT [ "python" ]
-CMD [ "main.py" ]
+CMD [ "src/main.py" ]
