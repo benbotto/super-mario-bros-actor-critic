@@ -2,6 +2,11 @@
 
 An actor critic agent for Super Mario Bros.
 
+### Bring your own ROM file
+
+Add the ROM for Super Mario Bros. to
+`custom-integrations/SuperMarioBros-Nes-v0/rom.nes`.
+
 ### Custom Stable Retro Integration
 
 A Super Mario Bros. integration is included in
