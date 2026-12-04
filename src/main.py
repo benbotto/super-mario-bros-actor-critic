@@ -7,7 +7,7 @@ GAME = 'SuperMarioBros-Nes-v0'
 STATE = 'Level1-1'
 
 # When rendering an episode to a GIF, every Nth screen is rendered.
-RENDER_IMAGE_FREQ = 4
+RENDER_IMAGE_FREQ = 8
 
 """
 Run an episode and render it to an animated GIF.
@@ -20,7 +20,7 @@ def render_episode(env, image_file):
   step_num = 0
 
   while not episode_over:
-    _, reward, done, *_ = env.step(env.action_space.sample())
+    _, reward, done, *_ = env.step([1, 0, 0, 0, 0, 0, 0, 1, 0])
 
     total_reward += reward
     episode_over = done
