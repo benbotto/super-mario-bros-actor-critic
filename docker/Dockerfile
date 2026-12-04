@@ -2,6 +2,7 @@ FROM python:3.12.16-trixie
 
 # This hides Tensorflow's verbose info logs.
 ENV TF_CPP_MIN_LOG_LEVEL=3
+ENV PATH="/home/dev/.local/bin:$PATH"
 
 WORKDIR /app
 
@@ -16,9 +17,12 @@ USER dev
 RUN pip install --upgrade \
   pip \
   stable-retro==1.0.1 \
-  pillow==13.0.0 \
+  "pillow<12.0,>=9.2.0" \
   tensorflow[and-cuda]==2.22.0rc1 \
-  gymnasium==1.4.0
+  gymnasium==1.4.0 \
+  opencv-python-headless==5.1.0.95 \
+  watchfiles==1.3.0 \
+  moviepy==2.2.1
 
 ENTRYPOINT [ "python" ]
 CMD [ "src/main.py" ]

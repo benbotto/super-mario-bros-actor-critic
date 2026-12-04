@@ -1,3 +1,4 @@
+import numpy as np
 from PIL import Image
 
 """
@@ -6,7 +7,7 @@ observations with wrappers applied.
 """
 def render_to_gif(env, image_file, render_image_freq):
   obs, _ = env.reset()
-  images = [Image.fromarray(obs)]
+  images = [Image.fromarray(flatten_obs(obs))]
   total_reward = 0
   episode_over = False
   step_num = 0
@@ -18,7 +19,7 @@ def render_to_gif(env, image_file, render_image_freq):
     episode_over = done
 
     if step_num % render_image_freq == 0:
-      images.append(Image.fromarray(obs))
+      images.append(Image.fromarray(flatten_obs(obs)))
 
     step_num += 1
 
@@ -32,3 +33,19 @@ def render_to_gif(env, image_file, render_image_freq):
   )
 
   return total_reward
+
+"""
+Flattens a stack of observation images into a single image.
+"""
+def flatten_obs(obs):
+  # Motion blur.
+  #weights = np.linspace(0.1, 1.0, len(obs))
+  #weights /= weights.sum()
+
+  #return np.tensordot(weights, obs, axes=(0, 0)).astype(obs.dtype)
+
+  # Max projection.
+  #return np.max(obs, axis=0)
+
+  # Side-by-side.
+  return np.concatenate(obs, axis=1)
