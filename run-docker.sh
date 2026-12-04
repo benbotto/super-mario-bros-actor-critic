@@ -1,3 +1,12 @@
 #!/bin/bash
 
-docker compose run --rm -it --entrypoint="" super-mario-bros-actor-critic bash
+case "$1" in
+  -watch|-w)
+    docker compose run --rm -it --entrypoint="watchfiles" \
+      super-mario-bros-actor-critic "python src/main.py" src/
+    ;;
+  *)
+    docker compose run --rm -it --entrypoint="" \
+      super-mario-bros-actor-critic bash
+    ;;
+esac
