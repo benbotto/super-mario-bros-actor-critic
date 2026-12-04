@@ -2,46 +2,15 @@ import stable_retro as retro
 import os
 from PIL import Image
 import gymnasium as gym
+from render_to_gif import render_to_gif
 
 GAME = 'SuperMarioBros-Nes-v0'
 STATE = 'Level1-1'
 
-# When rendering an episode to a GIF, every Nth screen is rendered.
-RENDER_IMAGE_FREQ = 8
-
-"""
-Run an episode and render it to an animated GIF.
-"""
-def render_episode(env, image_file):
-  env.reset()
-  images = [Image.fromarray(env.render())]
-  total_reward = 0
-  episode_over = False
-  step_num = 0
-
-  while not episode_over:
-    _, reward, done, *_ = env.step([1, 0, 0, 0, 0, 0, 0, 1, 0])
-
-    total_reward += reward
-    episode_over = done
-
-    if step_num % RENDER_IMAGE_FREQ == 0:
-      images.append(Image.fromarray(env.render()))
-
-    step_num += 1
-
-  # Save to an animated GIF that loops with 1ms between frames.
-  images[0].save(
-    image_file,
-    save_all=True,
-    append_images=images[1:],
-    loop=0,
-    duration=1,
-  )
-
-  return total_reward
 
 def main():
+  episode_num = 1
+
   # Load the custom Super Mario Bros. integration, which has a custom `done`
   # and `reward``.
   SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -59,7 +28,7 @@ def main():
   )
 
   image_file = f'./data/{GAME}-{episode_num}.gif'
-  render_episode(env, image_file)
+  render_to_gif(env, image_file, 1)
   env.close()
 
 if __name__ == "__main__":
