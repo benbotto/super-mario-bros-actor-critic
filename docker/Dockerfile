@@ -17,7 +17,8 @@ RUN pip install --upgrade \
   pip \
   stable-retro==1.0.1 \
   pillow==13.0.0 \
-  tensorflow[and-cuda]==2.22.0rc1
+  tensorflow[and-cuda]==2.22.0rc1 \
+  gymnasium==1.4.0
 
 ENTRYPOINT [ "python" ]
 CMD [ "src/main.py" ]
