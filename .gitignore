@@ -1,2 +1,4 @@
 roms
 custom-integrations/SuperMarioBros-Nes-v0/rom.nes
+data/*.gif
+data/*.mp4
