@@ -2,10 +2,45 @@ import stable_retro as retro
 import os
 from PIL import Image
 
-def main():
-    GAME = 'SuperMarioBros-Nes-v0'
-    STATE = 'Level1-1'
+GAME = 'SuperMarioBros-Nes-v0'
+STATE = 'Level1-1'
 
+# When rendering an episode to a GIF, every Nth screen is rendered.
+RENDER_IMAGE_FREQ = 4
+
+"""
+Run an episode and render it to an animated GIF.
+"""
+def render_episode(env, image_file):
+  env.reset()
+  images = [Image.fromarray(env.render())]
+  total_reward = 0
+  episode_over = False
+  step_num = 0
+
+  while not episode_over:
+    _, reward, done, *_ = env.step(env.action_space.sample())
+
+    total_reward += reward
+    episode_over = done
+
+    if step_num % RENDER_IMAGE_FREQ == 0:
+      images.append(Image.fromarray(env.render()))
+
+    step_num += 1
+
+  # Save to an animated GIF that loops with 1ms between frames.
+  images[0].save(
+    image_file,
+    save_all=True,
+    append_images=images[1:],
+    loop=0,
+    duration=1,
+  )
+
+  return total_reward
+
+def main():
     # Load the custom Super Mario Bros. integration, which has a custom `done`
     # and `reward``.
     SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -13,10 +48,7 @@ def main():
       os.path.join(SCRIPT_DIR, '..', 'custom-integrations')
     )
 
-    # Shows saves for levels, e.g. 'Level1-1'.
-    # The actual save files are in venv/lib/python3.14/site-packages/stable_retro/data/stable/SuperMarioBros-Nes-v0/
-    #states = retro.data.list_states(GAME)
-    #print(states)
+    episode_num = 1
 
     env = retro.RetroEnv(
       game=GAME,
@@ -24,56 +56,10 @@ def main():
       render_mode="rgb_array",
       inttype=retro.data.Integrations.CUSTOM_ONLY
     )
-    #print(env.observation_space.shape)
-    # exit(0)
-    state, _ = env.reset()
 
-    # image = Image.fromarray(obs)
-    # image.save('temp.png')
-    # exit(0)
-
-    done = False
-    max = 0
-    reward0 = 0
-    xscrollLo0 = 0
-    while not done:
-        # This describes how the reward is calculated, but in a nutshell, it's
-        # the delta for the xscrollLo variable, which is defined in data.json
-        # (scenario.json is what points the reward function at xscrollLo, and
-        # the default measurement is "delta").  So,
-        # reward = info['xscrollLo'] - xscrollLo0
-        # where xscrollLo0 is the x scroll from the previous step.
-        # https://stable-retro.farama.org/integration/#scenario-scenario-json
-        state, reward, done, _, info = env.step(env.action_space.sample())
-        print(info)
-        # print(reward)
-        # print(max)
-
-        #delta = info['xscrollLo'] - xscrollLo0
-        #xscrollLo0 = info['xscrollLo']
-
-        # print(delta)
-        # print(reward)
-
-        # if delta or reward:
-        #     print(delta)
-        #     print(reward)
-
-        # if reward > max:
-        #     max = reward
-        # if max > 5:
-        #     #print(info)
-        #     #print(reward)
-        #     done = True
-        #print(info['lives'])
-
-
-        #env.render()
-        # if terminated or truncated:
-        #     state = env.reset()
-        #     xscrollLo0 = 0
+    image_file = f"./data/{GAME}-{episode_num}.gif"
+    render_episode(env, image_file)
     env.close()
-
 
 if __name__ == "__main__":
     main()
