@@ -7,6 +7,7 @@ from gymnasium.wrappers import (
   ResizeObservation,
   StickyAction,
 )
+from mario_actions import MarioActions
 from render_to_gif import render_to_gif
 import stable_retro as retro
 
@@ -17,7 +18,7 @@ STATE = 'Level1-1'
 VIDEO_FREQ = 3
 
 def main():
-  episode_num = 1
+  episode = 1
 
   # Load the custom Super Mario Bros. integration, which has a custom `done`
   # and `reward` specified in scenario.json.
@@ -33,7 +34,7 @@ def main():
   # Record a video every so often.
   env = RecordVideo(env, video_folder=DATA_DIR, fps=60,
     name_prefix=GAME,
-    episode_trigger=lambda episode_num: episode_num % VIDEO_FREQ == 0)
+    episode_trigger=lambda episode: episode % VIDEO_FREQ == 0)
 
   # Adds a probablity of repeating the last action, which makes the environment
   # somewhat stochastic. That way, the agent learns behavior based on the visual
@@ -50,15 +51,20 @@ def main():
   # Stacks frames so that the agent can tell what's moving.
   env = FrameStackObservation(env, stack_size=4)
 
+  # Custom env with compound actions like RUN RIGHT. The action space is
+  # Discrete(11).
+  env = MarioActions(env)
+
   for _ in range(20):
     env.reset()
     done = False
 
     while not done:
-      _, _, done, *_ = env.step([1, 0, 0, 0, 0, 0, 0, 1, 0])
-    episode_num += 1
+      _, _, done, *_ = env.step(2)
+    print(f'Episode {episode} done.')
+    episode += 1
 
-  image_file = DATA_DIR / f'{GAME}-{episode_num}.gif'
+  image_file = DATA_DIR / f'{GAME}-{episode}.gif'
   render_to_gif(env, image_file, 1)
   env.close()
 

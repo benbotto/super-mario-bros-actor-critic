@@ -14,7 +14,7 @@ def render_to_gif(env: Env, image_file: str, render_image_freq: int):
   step_num = 0
 
   while not episode_over:
-    obs, reward, done, *_ = env.step([1, 0, 0, 0, 0, 0, 0, 1, 0])
+    obs, reward, done, *_ = env.step(2)
 
     total_reward += reward
     episode_over = done
