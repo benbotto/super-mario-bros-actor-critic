@@ -6,6 +6,7 @@ from gymnasium.wrappers import (
   RecordVideo,
   ResizeObservation,
   StickyAction,
+  TransformReward,
 )
 from mario_actions import MarioActions
 from render_to_gif import render_to_gif
@@ -16,6 +17,9 @@ STATE = 'Level1-1'
 
 # How frequently to record a video (episodes).
 VIDEO_FREQ = 3
+
+# Max reward (see scenario.json). For normalizing returns to [-1, 1].
+MAX_REWARD = 15.0
 
 def main():
   episode = 1
@@ -51,6 +55,9 @@ def main():
   # Stacks frames so that the agent can tell what's moving.
   env = FrameStackObservation(env, stack_size=4)
 
+  # Rewards are divided by the max to normalize to the range [-1, 1].
+  env = TransformReward(env, lambda r: r / MAX_REWARD)
+
   # Custom env with compound actions like RUN RIGHT. The action space is
   # Discrete(11).
   env = MarioActions(env)
@@ -58,10 +65,12 @@ def main():
   for _ in range(20):
     env.reset()
     done = False
+    total_reward = 0
 
     while not done:
-      _, _, done, *_ = env.step(2)
-    print(f'Episode {episode} done.')
+      _, reward, done, *_ = env.step(2)
+      total_reward += reward
+    print(f'Episode {episode} done. Reward: {total_reward}')
     episode += 1
 
   image_file = DATA_DIR / f'{GAME}-{episode}.gif'
