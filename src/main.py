@@ -1,3 +1,4 @@
+from directories import DATA_DIR, INT_DIR
 from gymnasium.wrappers import (
   FrameStackObservation,
   GrayscaleObservation,
@@ -6,7 +7,6 @@ from gymnasium.wrappers import (
   ResizeObservation,
   StickyAction,
 )
-import os
 from render_to_gif import render_to_gif
 import stable_retro as retro
 
@@ -21,10 +21,7 @@ def main():
 
   # Load the custom Super Mario Bros. integration, which has a custom `done`
   # and `reward` specified in scenario.json.
-  SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-  retro.data.Integrations.add_custom_path(
-    os.path.join(SCRIPT_DIR, '..', 'custom-integrations')
-  )
+  retro.data.Integrations.add_custom_path(INT_DIR)
 
   env = retro.RetroEnv(
     game=GAME,
@@ -34,7 +31,8 @@ def main():
   )
 
   # Record a video every so often.
-  env = RecordVideo(env, video_folder='./data', fps=60, name_prefix=GAME,
+  env = RecordVideo(env, video_folder=DATA_DIR, fps=60,
+    name_prefix=GAME,
     episode_trigger=lambda episode_num: episode_num % VIDEO_FREQ == 0)
 
   # Adds a probablity of repeating the last action, which makes the environment
@@ -60,7 +58,7 @@ def main():
       _, _, done, *_ = env.step([1, 0, 0, 0, 0, 0, 0, 1, 0])
     episode_num += 1
 
-  image_file = f'./data/{GAME}-{episode_num}.gif'
+  image_file = DATA_DIR / f'{GAME}-{episode_num}.gif'
   render_to_gif(env, image_file, 1)
   env.close()
 
