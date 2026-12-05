@@ -23,7 +23,13 @@
         "measurement": "absolute",
         "op": "equal",
         "reference": 3,
-        "reward": 100.0
+        "reward": 15.0
+      },
+      "state": {
+        "measurement": "absolute",
+        "op": "equal",
+        "reference": 11,
+        "reward": -15.0
       },
       "xscrollLo": {
         "reward": 1.0
