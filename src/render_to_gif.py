@@ -1,11 +1,12 @@
 import numpy as np
+from gymnasium import Env
 from PIL import Image
 
 """
 Run an episode and render it to an animated GIF. This is for debugging
 observations with wrappers applied.
 """
-def render_to_gif(env, image_file, render_image_freq):
+def render_to_gif(env: Env, image_file: str, render_image_freq: int):
   obs, _ = env.reset()
   images = [Image.fromarray(flatten_obs(obs))]
   total_reward = 0
