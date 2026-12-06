@@ -14,8 +14,12 @@ A Super Mario Bros. integration is included in
 some custom data for the `done` condition and `reward`.
 
 1. When `Player "float" State == 3` (sliding down flag), `done` is set and
-100 reward is added.
-2. When `Player "state" == 11` (dying), `done` is set.
+an extra reward is added.
+2. When lives decrease by 1, `done` is set and a negative reward is added.
+3. When `Player "state" == 11` (dying), `done` is set.
+4. When the `Player vertical position > 2` (in a pit), `done` is set and a
+negative reward is added.
+5. The default reward of `1` is kept for scrolling the screen right.
 
 There is a RAM map for Super Mario Bros.,
 [here](https://datacrystal.tcrf.net/wiki/Super_Mario_Bros./RAM_map).
