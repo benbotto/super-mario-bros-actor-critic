@@ -27,7 +27,7 @@ class ActorCritic(tf.keras.Model):
     num_actions: int,
     input_shape=(4, 84, 84),
     learning_rate=2.5e-4,
-    decay_steps=1e6,
+    decay_steps=5000,
   ):
     conv_init   = initializers.Orthogonal(gain=np.sqrt(2))
     actor_init  = initializers.Orthogonal(gain=0.01)

@@ -21,6 +21,9 @@ VIDEO_FREQ = 3
 # Max reward (see scenario.json). For normalizing returns to [-1, 1].
 MAX_REWARD = 15.0
 
+# How many episodes to run.
+TOTAL_EPISODES = 5000
+
 def main():
   episode = 1
 
@@ -36,9 +39,13 @@ def main():
   )
 
   # Record a video every so often.
-  env = RecordVideo(env, video_folder=DATA_DIR, fps=60,
+  env = RecordVideo(
+    env,
+    video_folder=DATA_DIR,
+    fps=60,
     name_prefix=GAME,
-    episode_trigger=lambda episode: episode % VIDEO_FREQ == 0)
+    episode_trigger=lambda episode: episode % VIDEO_FREQ == 0,
+  )
 
   # Adds a probablity of repeating the last action, which makes the environment
   # somewhat stochastic. That way, the agent learns behavior based on the visual
