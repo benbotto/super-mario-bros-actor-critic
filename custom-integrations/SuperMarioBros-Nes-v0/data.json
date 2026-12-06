@@ -36,6 +36,10 @@
       "address": 2040,
       "type": ">n3"
     },
+    "vertical_screen_pos": {
+      "address": 181,
+      "type": "|u1"
+    },
     "xscrollHi": {
       "address": 1818,
       "type": "|u1"

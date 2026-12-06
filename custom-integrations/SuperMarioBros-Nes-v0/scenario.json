@@ -11,9 +11,18 @@
         "op": "equal",
         "reference": 3
       },
+      "lives": {
+        "measurement": "delta",
+        "op": "equal",
+        "reference": -1
+      },
       "state": {
         "op": "equal",
         "reference": 11
+      },
+      "vertical_screen_pos": {
+        "op": "greater-than",
+        "reference": 2
       }
     }
   },
@@ -25,13 +34,25 @@
         "reference": 3,
         "reward": 15.0
       },
+      "lives": {
+        "op": "equal",
+        "reference": -1,
+        "reward": -15.0
+      },
       "state": {
         "measurement": "absolute",
         "op": "equal",
         "reference": 11,
         "reward": -15.0
       },
+      "vertical_screen_pos": {
+        "measurement": "absolute",
+        "op": "greater-than",
+        "reference": 2,
+        "reward": -15.0
+      },
       "xscrollLo": {
+        "op": "nonzero",
         "reward": 1.0
       }
     }
