@@ -18,8 +18,14 @@ STATE = 'Level1-1'
 # How frequently to record a video (episodes).
 VIDEO_FREQ = 3
 
-# Max reward (see scenario.json). For normalizing returns to [-1, 1].
+# Max reward per step (see scenario.json). For normalizing returns to [-1, 1].
 MAX_REWARD = 15.0
+
+# Number of frames to skip.
+FRAME_SKIP_SIZE = 4
+
+# Number of frames to stack.
+FRAME_STACK_SIZE = 4
 
 # How many episodes to run.
 TOTAL_EPISODES = 5000
@@ -53,17 +59,17 @@ def main():
   env = StickyAction(env, repeat_action_probability=0.25)
 
   # Skip 4 frames, and return the max observation (for flashing sprites).
-  env = MaxAndSkipObservation(env, skip=4)
+  env = MaxAndSkipObservation(env, skip=FRAME_SKIP_SIZE)
 
   # Preprocess the image: gray then shrink.
   env = GrayscaleObservation(env)
   env = ResizeObservation(env, shape=(84, 84))
 
   # Stacks frames so that the agent can tell what's moving.
-  env = FrameStackObservation(env, stack_size=4)
+  env = FrameStackObservation(env, stack_size=FRAME_STACK_SIZE)
 
   # Rewards are divided by the max to normalize to the range [-1, 1].
-  env = TransformReward(env, lambda r: r / MAX_REWARD)
+  env = TransformReward(env, lambda r: r / (MAX_REWARD * FRAME_SKIP_SIZE))
 
   # Custom env with compound actions like RUN RIGHT. The action space is
   # Discrete(11).
