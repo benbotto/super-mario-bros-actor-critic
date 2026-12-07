@@ -52,7 +52,6 @@
         "reward": -15.0
       },
       "xscrollLo": {
-        "op": "nonzero",
         "reward": 1.0
       }
     }
