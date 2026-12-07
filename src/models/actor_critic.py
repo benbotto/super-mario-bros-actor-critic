@@ -1,8 +1,11 @@
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras import layers, models, initializers
+from tensorflow.keras import layers, models, Model, initializers
+from tensorflow.keras.losses import Huber, Reduction
+from tensorflow.keras.optimizers.schedules import PolynomialDecay
+from tensorflow.keras.optimizers import Adam
 
-class ActorCritic(tf.keras.Model):
+class ActorCritic(Model):
   """
   Initialize the model, using Orthogonal initializers (Stable-Baselines3 best
   practices), and a network matching the Nature DQN paper:
@@ -29,6 +32,8 @@ class ActorCritic(tf.keras.Model):
     learning_rate=2.5e-4,
     decay_steps=5000,
   ):
+    super().__init__()
+
     conv_init   = initializers.Orthogonal(gain=np.sqrt(2))
     actor_init  = initializers.Orthogonal(gain=0.01)
     critic_init = initializers.Orthogonal(gain=1.0)
@@ -37,31 +42,30 @@ class ActorCritic(tf.keras.Model):
 
     # The FrameStackObservation gym wrapper outputs (4, 84, 84). Transpose to
     # (84, 84, 4).
-    x = layers.Permute((2, 3, 1))(inputs)
+    permute = layers.Permute((2, 3, 1))(inputs)
 
     # Normalize pixels [0, 255] to the range [0, 1]. This is faster on the GPU,
     # plus it reduces the memory footprint.
-    x = layers.Rescaling(1.0 / 255.0)(inputs)
+    rescale = layers.Rescaling(1.0 / 255.0)(permute)
 
     # This is the shared part, matching the DQN model.
-    x = layers.Conv2D(
+    common = layers.Conv2D(
       filters=32, kernel_size=8, strides=4, activation='relu',
       kernel_initializer=conv_init, bias_initializer='zeros'
-    )(x)
-    x = layers.Conv2D(
+    )(rescale)
+    common = layers.Conv2D(
       filters=64, kernel_size=4, strides=2, activation='relu',
       kernel_initializer=conv_init, bias_initializer='zeros'
-    )(x)
-    x = layers.Conv2D(
+    )(common)
+    common = layers.Conv2D(
       filters=64, kernel_size=3, strides=1, activation='relu',
       kernel_initializer=conv_init, bias_initializer='zeros'
-    )(x)
-
-    x = layers.Flatten()(x)
-    features = layers.Dense(
+    )(common)
+    common = layers.Flatten()(common)
+    common = layers.Dense(
       units=512, activation='relu',
       kernel_initializer=conv_init, bias_initializer='zeros'
-    )(x)
+    )(common)
 
     # The actor is the policy function π. It's the raw prediction values
     # (logits) for each action given a state, and these predictions will be
@@ -69,14 +73,14 @@ class ActorCritic(tf.keras.Model):
     action_logits = layers.Dense(
       units=num_actions, activation=None, name='actor_logits',
       kernel_initializer=actor_init, bias_initializer='zeros'
-    )(features)
+    )(common)
 
     # The critic is the value function V. It estimates the value (total reward)
     # of a state if π is followed.
     value = layers.Dense(
       units=1, activation=None, name='critic_value',
       kernel_initializer=critic_init, bias_initializer='zeros'
-    )(features)
+    )(common)
 
     self._model = models.Model(
       inputs=inputs,
@@ -85,19 +89,19 @@ class ActorCritic(tf.keras.Model):
     )
 
     # For the Critic loss (see compute_loss).
-    self._critic_loss_func = tf.keras.losses.Huber(
-      reduction=tf.keras.losses.Reduction.SUM
+    self._critic_loss_func = Huber(
+      reduction=Reduction.SUM
     )
 
     # Adam optimizer for applying gradients, with a learning rate decay.
-    lr_schedule = tf.keras.optimizers.schedules.PolynomialDecay(
+    lr_schedule = PolynomialDecay(
       initial_learning_rate=learning_rate,
       decay_steps=decay_steps,
       end_learning_rate=0.0,
       power=1.0
     )
 
-    self._optimizer = tf.keras.optimizers.Adam(
+    self._optimizer = Adam(
       learning_rate=lr_schedule,
       epsilon=1e-5
     )
@@ -105,8 +109,8 @@ class ActorCritic(tf.keras.Model):
   """
   Forward pass.
   """
-  def call(self, state):
-    return self._model(state)
+  def call(self, observations):
+    return self._model(observations)
 
   """
   Only one model is used, so the Actor and Critic loss are combined by adding
