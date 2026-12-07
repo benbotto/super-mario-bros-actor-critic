@@ -9,7 +9,7 @@ from constants import (
   NUM_ENVS,
   VIDEO_FREQ,
 )
-from gymnasium.vector import AsyncVectorEnv, VectorWrapper
+from gymnasium.vector import AsyncVectorEnv
 from gymnasium.wrappers import (
   FrameStackObservation,
   GrayscaleObservation,
@@ -23,17 +23,16 @@ from gymnasium import Env
 from env.mario_actions import MarioActions
 import stable_retro as retro
 
-class Mario(VectorWrapper):
+"""
+AsyncVectorEnv with instances of the Mario env.
+"""
+class AsyncVectorMario(AsyncVectorEnv):
   def __init__(self, state: str, num_envs: int):
     # Load the custom Super Mario Bros. integration, which has a custom `done`
     # and `reward` specified in scenario.json.
     retro.data.Integrations.add_custom_path(INT_DIR)
 
-    env = AsyncVectorEnv(
-      [self._make_mario_env(state, i) for i in range(num_envs)],
-    )
-
-    super().__init__(env)
+    super().__init__([self._make_mario_env(state, i) for i in range(num_envs)])
 
   """
   Returns a producer function that, when called, makes an environment wrapped
