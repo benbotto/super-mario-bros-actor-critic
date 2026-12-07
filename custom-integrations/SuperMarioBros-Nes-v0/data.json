@@ -4,9 +4,17 @@
       "address": 1886,
       "type": "|u1"
     },
+    "enemy_type": {
+      "address": 22,
+      "type": "|u1"
+    },
+    "event_music": {
+      "address": 252,
+      "type": "|u1"
+    },
     "float": {
       "address": 29,
-      "type": "|u4"
+      "type": "|u1"
     },
     "levelHi": {
       "address": 1887,
@@ -31,6 +39,10 @@
     "state": {
       "address": 14,
       "type": "|u1"
+    },
+    "status": {
+      "address": 1878,
+      "type": "<u1"
     },
     "time": {
       "address": 2040,
