@@ -1,8 +1,8 @@
 from constants import SAVE_STATE, NUM_ENVS
-from env.mario import Mario
+from env.async_vector_mario import AsyncVectorMario
 
 def main():
-  env = Mario(SAVE_STATE, NUM_ENVS)
+  env = AsyncVectorMario(SAVE_STATE, NUM_ENVS)
   env.reset()
 
   for _ in range(10000):
