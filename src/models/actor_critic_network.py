@@ -6,7 +6,7 @@ from tensorflow.keras.losses import Huber, Reduction
 from tensorflow.keras.optimizers.schedules import PolynomialDecay
 from tensorflow.keras.optimizers import Adam
 
-class ActorCritic(Model):
+class ActorCriticNetwork(Model):
   """
   Initialize the model, using Orthogonal initializers (Stable-Baselines3 best
   practices), and a network matching the Nature DQN paper:
