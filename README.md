@@ -12,7 +12,9 @@ Add the ROM for Super Mario Bros. to
 A Super Mario Bros. integration is included in
 [Stable Retro](https://stable-retro.farama.org/), but this implementation uses
 some custom data for the `done` condition and `reward`, which should match
-[gym-super-mario-bros version 8](https://github.com/Kautenja/gym-super-mario-bros/tree/8.0.0).
+[gym-super-mario-bros version 9.1.0](https://github.com/Kautenja/gym-super-mario-bros/blob/9.1.0/gym_super_mario_bros/smb_env.py#L564). (The
+gym-super-mario-bros README says that rewards are clipped, but _get_reward
+returns the unclipped rewards.)
 
 See [`custom-integrations/script.lua`](custom-integrations/script.lua) for the
 `reward` and `done` implementation.
