@@ -1,3 +1,4 @@
+from constants import OBS_SHAPE
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import layers, models, Model, initializers
@@ -28,7 +29,7 @@ class ActorCritic(Model):
   def __init__(
     self,
     num_actions: int,
-    input_shape=(4, 84, 84),
+    input_shape=OBS_SHAPE,
     learning_rate=2.5e-4,
     decay_steps=5000,
   ):

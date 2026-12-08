@@ -19,11 +19,14 @@ FRAME_SKIP_SIZE = 4
 # Number of frames to stack.
 FRAME_STACK_SIZE = 4
 
-# How many episodes to run.
-TOTAL_EPISODES = 5000
-
 # How many environments to run asynchronously.
-NUM_ENVS = 8
+NUM_ENVS = 16
+
+# How many steps to run in each rollout (steps between training). Keeping the
+# total batch in the 1,024 to 2,048 range lets updates be split into clean
+# minibatches (such as 4 or 8 minibatches of 256) without stale off-policy
+# drift. (I.e. NUM_ENVS * ROLLOUT_NUM_STEPS should be in the range above.)
+ROLLOUT_NUM_STEPS = 128
 
 # Reward divisor, for normalizing rewards. Matches the death penalty.
 # (See scenario.lua.)
@@ -33,3 +36,15 @@ REWARD_DIVISOR = 15.0
 # rewards over immediate ones. A value of 0 makes the agent only consider
 # immediate rewards (myopic).
 GAMMA = 0.90
+
+# gae_lambda (λ) is a smoothing hyperparameter between 0 and 1 used in
+# Generalized Advantage Estimation (GAE) to control the bias-variance trade-off
+# when estimating how good an action was compared to the critic's average
+# expectation.
+GAE_LAMBDA = 0.95
+
+# Shape of an observation from GrayscaleObservation->ResizeObservation->
+# FrameStackObservation. Note that Tensorflow's Conv2D layer expects this to be
+# transposed, and the ActorCritic model usesa Permute layer for the
+# transposition.
+OBS_SHAPE = (4, 84, 84)
