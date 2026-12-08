@@ -27,7 +27,7 @@ Super Mario Bros. Stable Retro environment wrapped for training.
 class Mario(Wrapper):
   def __init__(self, state: str, record_video: bool, env_id: int = 0):
     # Load the custom Super Mario Bros. integration, which has a custom `done`
-    # and `reward` specified in scenario.json/script.lua.
+    # and `reward` specified in scenario.json/scenario.lua.
     if INT_DIR not in retro.data.Integrations.CUSTOM.paths:
       retro.data.Integrations.add_custom_path(INT_DIR)
 

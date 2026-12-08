@@ -6,6 +6,6 @@
     "script": "lua:reward"
   },
   "scripts": [
-    "script.lua"
+    "scenario.lua"
   ]
 }

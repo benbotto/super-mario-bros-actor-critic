@@ -26,7 +26,7 @@ TOTAL_EPISODES = 5000
 NUM_ENVS = 8
 
 # Reward divisor, for normalizing rewards. Matches the death penalty.
-# (See script.lua.)
+# (See scenario.lua.)
 REWARD_DIVISOR = 15.0
 
 # Usually denoted γ, the discount factor determines how much to favor future
