@@ -86,26 +86,21 @@ class ActorCriticNetwork(Model):
     self._model = models.Model(
       inputs=inputs,
       outputs=[action_logits, value],
-      name='MarioActorCritic'
+      name='MarioActorCritic',
     )
 
     # For the Critic loss (see compute_loss).
-    self._critic_loss_func = Huber(
-      reduction=Reduction.SUM
-    )
+    self._critic_loss_func = Huber(reduction=Reduction.NONE)
 
     # Adam optimizer for applying gradients, with a learning rate decay.
     lr_schedule = PolynomialDecay(
       initial_learning_rate=learning_rate,
       decay_steps=decay_steps,
       end_learning_rate=0.0,
-      power=1.0
+      power=1.0,
     )
 
-    self._optimizer = Adam(
-      learning_rate=lr_schedule,
-      epsilon=1e-5
-    )
+    self._optimizer = Adam(learning_rate=lr_schedule, epsilon=1e-5)
 
   """
   Forward pass.
