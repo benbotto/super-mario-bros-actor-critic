@@ -1,27 +1,54 @@
-from agents.actor_critic_agent import ActorCriticAgent
-from constants import NUM_ENVS, OBS_SHAPE, ROLLOUT_NUM_STEPS, SAVE_STATE
-from env.async_vector_mario import AsyncVectorMario
-from models.actor_critic_network import ActorCriticNetwork
+from constants import NUM_ENVS, SAVE_STATE
+from runners.trainer import Trainer
+import argparse
 
 def main():
-  envs = AsyncVectorMario(SAVE_STATE, NUM_ENVS)
-  model = ActorCriticNetwork(envs.single_action_space.n)
-  agent = ActorCriticAgent(model)
-  observations, _ = envs.reset()
+  parser = argparse.ArgumentParser(description='Run model pipeline.')
 
-  #print(observations.shape)
+  subparsers = parser.add_subparsers(
+    dest='mode',
+    required=True,
+    help='Action to perform: train or evaluate',
+  )
 
-  for _ in range(ROLLOUT_NUM_STEPS):
-    #actions = envs.action_space.sample()
-    actions, log_probs, values = agent.act(observations)
-    # print(actions)
+  # Parent parser for arguments shared across both modes
+  common_parser = argparse.ArgumentParser(add_help=False)
+  common_parser.add_argument(
+    '--save-state',
+    type=str,
+    default=SAVE_STATE,
+    help='Path or name of the save state',
+  )
 
-    observations, rewards, terminateds, truncateds, infos = envs.step(actions)
-    # if rewards[0] > 0 or rewards[0] < 0:
-    #   print(rewards)
+  # 'train' subcommand (includes --num-envs).
+  train_parser = subparsers.add_parser(
+    'train',
+    parents=[common_parser],
+    help='Train the model',
+  )
+  train_parser.add_argument(
+    '--num-envs',
+    type=int,
+    default=NUM_ENVS,
+    help='Number of parallel environments',
+  )
 
-  envs.close()
-  print('Done')
+  # 'evaluate' subcommand (only has common arguments).
+  subparsers.add_parser(
+    'evaluate',
+    parents=[common_parser],
+    help='Evaluate the model',
+  )
 
-if __name__ == "__main__":
+  args = parser.parse_args()
+
+  if args.mode == 'train':
+    print(f'Starting training with {args.num_envs} environment(s)...')
+
+    trainer = Trainer(args.save_state, args.num_envs)
+    trainer.train()
+  elif args.mode == 'evaluate':
+    print('Starting evaluation (stub)...')
+
+if __name__ == '__main__':
   main()

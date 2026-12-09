@@ -3,7 +3,7 @@
 case "$1" in
   -watch|-w)
     docker compose run --rm -it --entrypoint="watchfiles" \
-      super-mario-bros-actor-critic "python src/main.py" src/
+      super-mario-bros-actor-critic "python src/main.py train" src/
     ;;
   *)
     docker compose run --rm -it --entrypoint="" \
