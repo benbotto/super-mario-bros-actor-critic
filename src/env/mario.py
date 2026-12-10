@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from constants import (
   DATA_DIR,
   FRAME_SKIP_SIZE,
@@ -18,7 +17,7 @@ from gymnasium.wrappers import (
   TransformReward,
 )
 from gymnasium import Wrapper
-from env.mario_actions import MarioActions
+from .mario_actions import MarioActions
 import stable_retro as retro
 
 """
@@ -28,21 +27,21 @@ class Mario(Wrapper):
   def __init__(self, state: str, record_video: bool, env_id: int = 0):
     # Load the custom Super Mario Bros. integration, which has a custom `done`
     # and `reward` specified in scenario.json/scenario.lua.
-    if INT_DIR not in retro.data.Integrations.CUSTOM.paths:
-      retro.data.Integrations.add_custom_path(INT_DIR)
+    if INT_DIR not in retro.data.Integrations.CUSTOM.paths: # type: ignore
+      retro.data.Integrations.add_custom_path(INT_DIR) # type: ignore
 
     env = retro.RetroEnv(
       game=GAME,
-      state=state,
+      state=state, # type: ignore
       render_mode='rgb_array',
-      inttype=retro.data.Integrations.CUSTOM_ONLY,
+      inttype=retro.data.Integrations.CUSTOM_ONLY, # type: ignore
     )
 
     # Record a video every so often for one environment.
     if record_video:
       env = RecordVideo(
         env,
-        video_folder=DATA_DIR,
+        video_folder=str(DATA_DIR),
         fps=60,
         name_prefix=f'{GAME}-env{env_id}',
         episode_trigger=lambda episode: episode % VIDEO_FREQ == 0,
@@ -64,7 +63,7 @@ class Mario(Wrapper):
     env = FrameStackObservation(env, stack_size=FRAME_STACK_SIZE)
 
     # Rewards are divided by the max to normalize to the range [-1, 1].
-    env = TransformReward(env, lambda r: r / REWARD_DIVISOR)
+    env = TransformReward(env, lambda r: float(r) / REWARD_DIVISOR)
 
     # Custom env with compound actions like RUN RIGHT. The action space is
     # Discrete(11).

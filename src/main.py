@@ -1,5 +1,5 @@
 from constants import NUM_ENVS, SAVE_STATE
-from runners.trainer import Trainer
+from runners import Trainer
 import argparse
 
 def main():

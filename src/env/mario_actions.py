@@ -22,7 +22,7 @@ class MarioActions(ActionWrapper):
 
     # NES buttons by name:
     # ['B', None, 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'A']
-    buttons = list(env.unwrapped.buttons)
+    buttons = list(env.unwrapped.buttons) # type: ignore
 
     # Convert the combos to masks of 0s and 1s. env.step takes a mask, e.g.
     # [1, 0, 0, 0, 0, 0, 0, 1, 0] to run right.
@@ -38,5 +38,5 @@ class MarioActions(ActionWrapper):
   """
   Given an action index, return the combo mask.
   """
-  def action(self, act: int) -> np.ndarray:
-    return self.combos[act]
+  def action(self, action: int) -> np.ndarray:
+    return self.combos[action]

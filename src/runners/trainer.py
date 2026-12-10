@@ -1,8 +1,8 @@
-from agents.actor_critic_agent import ActorCriticAgent
+from agents import ActorCriticAgent
 from constants import OBS_SHAPE, ROLLOUT_NUM_STEPS
-from env.async_vector_mario import AsyncVectorMario
-from models.actor_critic_network import ActorCriticNetwork
-from storage.rollout_buffer import RolloutBuffer
+from env import AsyncVectorMario
+from models import ActorCriticNetwork
+from storage import RolloutBuffer
 
 class Trainer:
   def __init__(self, save_state: str, num_envs: int):

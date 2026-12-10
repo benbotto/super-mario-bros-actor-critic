@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from gymnasium.vector import AsyncVectorEnv
 from gymnasium import Env
-from env.mario import Mario
+from .mario import Mario
 
 """
 AsyncVectorEnv with instances of the Mario env.

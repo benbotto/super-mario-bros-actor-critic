@@ -1,10 +1,10 @@
 from constants import OBS_SHAPE
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras import layers, models, Model, initializers
-from tensorflow.keras.losses import Huber, Reduction
-from tensorflow.keras.optimizers.schedules import PolynomialDecay
-from tensorflow.keras.optimizers import Adam
+from keras import layers, models, Model, initializers
+from keras.losses import Huber
+from keras.optimizers.schedules import PolynomialDecay
+from keras.optimizers import Adam
 
 class ActorCriticNetwork(Model):
   """
@@ -52,20 +52,20 @@ class ActorCriticNetwork(Model):
     # This is the shared part, matching the DQN model.
     common = layers.Conv2D(
       filters=32, kernel_size=8, strides=4, activation='relu',
-      kernel_initializer=conv_init, bias_initializer='zeros'
+      kernel_initializer=conv_init, bias_initializer='zeros' # type: ignore
     )(rescale)
     common = layers.Conv2D(
       filters=64, kernel_size=4, strides=2, activation='relu',
-      kernel_initializer=conv_init, bias_initializer='zeros'
+      kernel_initializer=conv_init, bias_initializer='zeros' # type: ignore
     )(common)
     common = layers.Conv2D(
       filters=64, kernel_size=3, strides=1, activation='relu',
-      kernel_initializer=conv_init, bias_initializer='zeros'
+      kernel_initializer=conv_init, bias_initializer='zeros' # type: ignore
     )(common)
     common = layers.Flatten()(common)
     common = layers.Dense(
       units=512, activation='relu',
-      kernel_initializer=conv_init, bias_initializer='zeros'
+      kernel_initializer=conv_init, bias_initializer='zeros' # type: ignore
     )(common)
 
     # The actor is the policy function π. It's the raw prediction values
@@ -73,14 +73,14 @@ class ActorCriticNetwork(Model):
     # converted to a probability distribution via softmax.
     action_logits = layers.Dense(
       units=num_actions, activation=None, name='actor_logits',
-      kernel_initializer=actor_init, bias_initializer='zeros'
+      kernel_initializer=actor_init, bias_initializer='zeros' # type: ignore
     )(common)
 
     # The critic is the value function V. It estimates the value (total reward)
     # of a state if π is followed.
     value = layers.Dense(
       units=1, activation=None, name='critic_value',
-      kernel_initializer=critic_init, bias_initializer='zeros'
+      kernel_initializer=critic_init, bias_initializer='zeros' # type: ignore
     )(common)
 
     self._model = models.Model(
@@ -90,7 +90,7 @@ class ActorCriticNetwork(Model):
     )
 
     # For the Critic loss (see compute_loss).
-    self._critic_loss_func = Huber(reduction=Reduction.NONE)
+    self._critic_loss_func = Huber(reduction='none')
 
     # Adam optimizer for applying gradients, with a learning rate decay.
     lr_schedule = PolynomialDecay(
@@ -100,7 +100,7 @@ class ActorCriticNetwork(Model):
       power=1.0,
     )
 
-    self._optimizer = Adam(learning_rate=lr_schedule, epsilon=1e-5)
+    self._optimizer = Adam(learning_rate=lr_schedule, epsilon=1e-5) # type: ignore
 
   """
   Forward pass.
@@ -139,7 +139,7 @@ class ActorCriticNetwork(Model):
     actor_loss = -tf.reduce_sum(tf.math.log(action_probs) * (returns - values))
     critic_loss = self._critic_loss_func(returns, values)
 
-    return actor_loss + critic_loss
+    return actor_loss + critic_loss # type: ignore
 
   """
   Apply gradients to the model's trainable parameters using the optimizer.

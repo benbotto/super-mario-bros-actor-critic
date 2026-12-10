@@ -1,4 +1,4 @@
-from models.actor_critic_network import ActorCriticNetwork
+from models import ActorCriticNetwork
 from numpy.typing import NDArray
 from typing import Any, Tuple
 import numpy as np
