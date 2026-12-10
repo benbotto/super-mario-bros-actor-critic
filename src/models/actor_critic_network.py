@@ -123,7 +123,7 @@ class ActorCriticNetwork(Model):
 
   L_actor = -Σ(log[π(a_t|s_t)] * [G(s_t,a_t) - V(s_t)])
 
-  When the advantage $A$ is near 0, meaning that the value predictions are
+  When the advantage A is near 0, meaning that the value predictions are
   accurate, the policy doesn't change much. Conversely, if A is large, the
   probability predictions that are near 0 have a steep gradient, and those near
   1 have a relatively gradual gradient.
