@@ -1,0 +1,7 @@
+services:
+  # Overrides entrypoint and command in the dev docker container for use with
+  # VSCode Dev Containers extension.
+  super-mario-bros-actor-critic:
+    entrypoint: []
+    command: ["sleep", "infinity"]
+

@@ -1,0 +1,20 @@
+{
+  "name": "super-mario-bros-actor-critic",
+  "dockerComposeFile": [
+    "../compose.yaml",
+    "compose.devcontainer.yaml"
+  ],
+  "service": "super-mario-bros-actor-critic",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/path/to/your/python"
+      }
+    }
+  },
+  "workspaceFolder": "/app",
+  "overrideCommand": false
+}

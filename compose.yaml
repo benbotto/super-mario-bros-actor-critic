@@ -1,14 +1,10 @@
 services:
-  # May need to run:
-  # sudo xhost +local:docker
   super-mario-bros-actor-critic:
     build:
       context: ./
       dockerfile: ./docker/Dockerfile
     volumes:
-    - ./src:/app/src
-    - ./custom-integrations:/app/custom-integrations
-    - ./data:/app/data
+    - .:/app
     image: super-mario-bros-actor-critic
     user: "${UID:-1000}:${UID:-1000}"
 
