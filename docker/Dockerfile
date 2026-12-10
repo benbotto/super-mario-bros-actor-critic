@@ -22,7 +22,8 @@ RUN pip install --upgrade \
   gymnasium==1.4.0 \
   opencv-python-headless==5.1.0.95 \
   watchfiles==1.3.0 \
-  moviepy==2.2.1
+  moviepy==2.2.1 \
+  pytest==9.2.0
 
 ENTRYPOINT [ "python" ]
-CMD [ "src/main.py" ]
+CMD [ "src/main.py", "train" ]
