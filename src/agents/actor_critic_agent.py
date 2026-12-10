@@ -15,15 +15,16 @@ class ActorCriticAgent:
 
   """
   Takes (n_envs, 4, 84, 84) uint8 obs and returns NumPy arrays for the
-  rollout buffer.
+  rollout buffer: action logits from the Actor, and Value estimates from the
+  Critic.
   """
   def act(
     self,
     observations: ObsBatch,
-  ) -> Tuple[IntVector, FloatVector, FloatVector]:
-    actions, log_probs, values = self._act_tf(tf.convert_to_tensor(observations))
+  ) -> Tuple[IntVector, FloatVector]:
+    actions, values = self._act_tf(tf.convert_to_tensor(observations))
 
-    return actions.numpy(), log_probs.numpy(), values.numpy()
+    return actions.numpy(), values.numpy()
 
   """
   Splitting act_tf (compiled graph) from act avoids Python overhead on every
@@ -38,24 +39,13 @@ class ActorCriticAgent:
   def _act_tf(
     self,
     observations: tf.Tensor,
-  ) -> Tuple[tf.Tensor, tf.Tensor, tf.Tensor]:
+  ) -> Tuple[tf.Tensor, tf.Tensor]:
     # Forward pass through the ActorCriticNetwork.
     # action_logits shape: (n_envs, num_actions); values shape: (n_envs, 1).
     action_logits, values = self._model(observations)
 
-    # Sample one discrete action per environment from the policy logits
+    # Sample one discrete action per environment from the policy logits.
     actions = tf.random.categorical(action_logits, num_samples=1, dtype=tf.int32)
     actions = tf.squeeze(actions, axis=-1)
 
-    # Compute log-probability of the chosen actions.
-    # 1. Softmax turns logits into probabilities;
-    # 2. Cross-entropy computes negative log-probability;
-    # 3. Negating cancels the minus sign.
-    # Softmax first and then log can underflow to log(0) = -inf when logits
-    # are very negative. sparse_softmax_cross_entropy_with_logits uses the
-    # log-sum-exp trick internally to stay numerically stable.
-    log_probs = -tf.nn.sparse_softmax_cross_entropy_with_logits(
-      labels=actions, logits=action_logits
-    )
-
-    return actions, log_probs, tf.squeeze(values, axis=-1)
+    return actions, tf.squeeze(values, axis=-1)

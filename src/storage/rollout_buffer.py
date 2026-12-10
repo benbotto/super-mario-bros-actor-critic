@@ -3,19 +3,17 @@ from typing import Iterator, Tuple, TypedDict
 from numpy.typing import NDArray
 import numpy as np
 
-type ObsStep = NDArray[np.uint8]       # Shape: (n_envs, 4, 84, 84)
-type ObsBatch = NDArray[np.uint8]      # Shape: (batch_size, 4, 84, 84)
-type IntVector = NDArray[np.int32]     # Shape: (n_envs,) or (batch_size,)
-type FloatVector = NDArray[np.float32] # Shape: (n_envs,) or (batch_size,)
-type BoolVector = NDArray[np.bool_]    # Shape: (n_envs,)
+type ObsStep = NDArray[np.uint8]
+type ObsBatch = NDArray[np.uint8]
+type IntVector = NDArray[np.int32]
+type FloatVector = NDArray[np.float32] | NDArray[np.float64]
+type BoolVector = NDArray[np.bool_]
 
 class Minibatch(TypedDict):
   obs: ObsBatch
   actions: IntVector
-  old_log_probs: FloatVector
   advantages: FloatVector
   returns: FloatVector
-  old_values: FloatVector
   valid_mask: FloatVector
 
 class RolloutBuffer:
@@ -35,10 +33,9 @@ class RolloutBuffer:
 
     self._obs = np.zeros((self._n_steps, self._n_envs, *self._obs_shape), dtype=np.uint8)
     self._actions = np.zeros((self._n_steps, self._n_envs), dtype=np.int32)
-    self._rewards = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
+    self._rewards = np.zeros((self._n_steps, self._n_envs), dtype=np.float64)
     self._dones = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._valid_masks = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
-    self._log_probs = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._values = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
 
     self._advantages = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
@@ -59,7 +56,6 @@ class RolloutBuffer:
     rewards: FloatVector,
     dones: BoolVector,
     autoreset: BoolVector,
-    log_probs: FloatVector,
     values: FloatVector,
   ) -> None:
     # numpy will rais an IndexError if _pos >= _n_steps.
@@ -67,7 +63,6 @@ class RolloutBuffer:
     self._actions[self._pos] = actions
     self._rewards[self._pos] = rewards
     self._dones[self._pos] = dones
-    self._log_probs[self._pos] = log_probs
     self._values[self._pos] = values
 
     # This is used in compute_returns_and_advantages to prevent leakage across
@@ -164,10 +159,8 @@ class RolloutBuffer:
 
     obs_flat = self._obs.reshape(total_samples, *self._obs_shape)
     actions_flat = self._actions.reshape(total_samples)
-    log_probs_flat = self._log_probs.reshape(total_samples)
     advantages_flat = self._advantages.reshape(total_samples)
     returns_flat = self._returns.reshape(total_samples)
-    values_flat = self._values.reshape(total_samples)
     masks_flat = self._valid_masks.reshape(total_samples)
 
     for start in range(0, total_samples, batch_size):
@@ -175,9 +168,7 @@ class RolloutBuffer:
       yield {
         'obs': obs_flat[batch_idx],
         'actions': actions_flat[batch_idx],
-        'old_log_probs': log_probs_flat[batch_idx],
         'advantages': advantages_flat[batch_idx],
         'returns': returns_flat[batch_idx],
-        'old_values': values_flat[batch_idx],
         'valid_mask': masks_flat[batch_idx],
       }

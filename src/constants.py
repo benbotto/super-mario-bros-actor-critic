@@ -26,7 +26,10 @@ NUM_ENVS = 16
 # total batch in the 1,024 to 2,048 range lets updates be split into clean
 # minibatches (such as 4 or 8 minibatches of 256) without stale off-policy
 # drift. (I.e. NUM_ENVS * ROLLOUT_NUM_STEPS should be in the range above.)
-ROLLOUT_NUM_STEPS = 128
+ROLLOUT_NUM_STEPS = 32
+
+# How many rollouts (updates) to run.
+NUM_ROLLOUTS = 5_000
 
 # Reward divisor, for normalizing rewards. Matches the death penalty.
 # (See scenario.lua.)
