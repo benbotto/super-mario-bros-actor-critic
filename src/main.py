@@ -57,7 +57,7 @@ def main():
   if args.mode == 'train':
     print('\nStarting training.')
     print(f'Envs: {args.num_envs} ' +
-      f'Rollouts: {args.num_rollouts}' +
+      f'Rollouts: {args.num_rollouts} ' +
       f'Rollout steps: {args.rollout_num_steps}'
       '\n'
     )
