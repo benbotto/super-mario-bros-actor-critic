@@ -5,8 +5,9 @@ import numpy as np
 
 type ObsStep = NDArray[np.uint8]
 type ObsBatch = NDArray[np.uint8]
+type RewardsStep = NDArray[np.float64]
 type IntVector = NDArray[np.int32]
-type FloatVector = NDArray[np.float32] | NDArray[np.float64]
+type FloatVector = NDArray[np.float32]
 type BoolVector = NDArray[np.bool_]
 
 class Minibatch(TypedDict):
@@ -33,7 +34,7 @@ class RolloutBuffer:
 
     self._obs = np.zeros((self._n_steps, self._n_envs, *self._obs_shape), dtype=np.uint8)
     self._actions = np.zeros((self._n_steps, self._n_envs), dtype=np.int32)
-    self._rewards = np.zeros((self._n_steps, self._n_envs), dtype=np.float64)
+    self._rewards = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._dones = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._valid_masks = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._values = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
@@ -53,12 +54,15 @@ class RolloutBuffer:
     self,
     obs: ObsStep,
     actions: IntVector,
-    rewards: FloatVector,
+    rewards: RewardsStep,
     dones: BoolVector,
     autoreset: BoolVector,
     values: FloatVector,
   ) -> None:
     # numpy will rais an IndexError if _pos >= _n_steps.
+    # rewards is returned from AsyncVectorEnv.step as NDArray[np.float64], but
+    # the assignment to the preallocated _rewards automatically casts to
+    # NDArray[np.float32].
     self._obs[self._pos] = obs
     self._actions[self._pos] = actions
     self._rewards[self._pos] = rewards

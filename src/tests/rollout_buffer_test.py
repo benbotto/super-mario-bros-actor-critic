@@ -12,7 +12,7 @@ def small_obs():
 def test_add_increments_pos_and_overflow_raises(small_obs):
   buffer = RolloutBuffer(n_steps=2, n_envs=n_envs, obs_shape=(2, 2, 4))
   actions = np.zeros(n_envs, dtype=np.int32)
-  rewards = np.ones(n_envs, dtype=np.float32)
+  rewards = np.ones(n_envs, dtype=np.float64)
   dones = np.zeros(n_envs, dtype=bool)
   autoreset = np.zeros(n_envs, dtype=bool)
   values = np.zeros(n_envs, dtype=np.float32)
@@ -34,7 +34,7 @@ def test_add_increments_pos_and_overflow_raises(small_obs):
 def test_autoreset_sets_valid_mask_to_zero(small_obs):
   buffer = RolloutBuffer(n_steps=2, n_envs=2, obs_shape=(2, 2, 4))
   actions = np.zeros(n_envs, dtype=np.int32)
-  rewards = np.array([1.0, 2.0], dtype=np.float32)
+  rewards = np.array([1.0, 2.0], dtype=np.float64)
   dones = np.array([True, False], dtype=bool)
   autoreset = np.array([False, True], dtype=bool)
   values = np.zeros(n_envs, dtype=np.float32)
@@ -59,12 +59,12 @@ def test_gae_computation_without_terminals():
 
   # Step 0: r0 = 1.0, v0 = 0.5
   buffer.add(
-    obs, actions, np.array([1.0], dtype=np.float32),
+    obs, actions, np.array([1.0], dtype=np.float64),
     dones, autoreset, np.array([0.5], dtype=np.float32)
   )
   # Step 1: r1 = 2.0, v1 = 1.0
   buffer.add(
-    obs, actions, np.array([2.0], dtype=np.float32),
+    obs, actions, np.array([2.0], dtype=np.float64),
     dones, autoreset, np.array([1.0], dtype=np.float32)
   )
 
@@ -94,12 +94,12 @@ def test_reward_summing_with_no_discounts():
 
   # Step 0: r0 = 1.0, v0 = 0.5
   buffer.add(
-    obs, actions, np.array([1.0], dtype=np.float32),
+    obs, actions, np.array([1.0], dtype=np.float64),
     np.array([False], dtype=bool), autoreset, np.array([0.5], dtype=np.float32)
   )
   # Step 1 (terminal): r1 = 2.0, v1 = 1.0
   buffer.add(
-    obs, actions, np.array([2.0], dtype=np.float32),
+    obs, actions, np.array([2.0], dtype=np.float64),
     np.array([True], dtype=bool), autoreset, np.array([1.0], dtype=np.float32)
   )
 
@@ -127,17 +127,17 @@ def test_episode_boundary_blocks_leakage_across_next_step_reset():
 
   # Step 0: Terminal step (r = -25.0, v = 5.0, done = True, autoreset = False)
   buffer.add(
-    obs, actions, np.array([-25.0], dtype=np.float32),
+    obs, actions, np.array([-25.0], dtype=np.float64),
     np.array([True]), np.array([False]), np.array([5.0], dtype=np.float32)
   )
   # Step 1: Dummy NEXT_STEP reset (r = 0.0, v = 999.0, done = False, reset = True)
   buffer.add(
-    obs, actions, np.array([0.0], dtype=np.float32),
+    obs, actions, np.array([0.0], dtype=np.float64),
     np.array([False]), np.array([True]), np.array([999.0], dtype=np.float32)
   )
   # Step 2: First real step of new episode (r = 10.0, v = 2.0)
   buffer.add(
-    obs, actions, np.array([10.0], dtype=np.float32),
+    obs, actions, np.array([10.0], dtype=np.float64),
     np.array([False]), np.array([False]), np.array([2.0], dtype=np.float32)
   )
 
@@ -173,12 +173,12 @@ def test_last_autoreset_blocks_final_bootstrap_leakage():
 
   # Step 0: Non-terminal step.
   buffer.add(
-    obs, actions, np.array([1.0], dtype=np.float32),
+    obs, actions, np.array([1.0], dtype=np.float64),
     np.array([False]), np.array([False]), np.array([2.0], dtype=np.float32)
   )
   # Step 1: Terminal step (so last_autoreset = True on exit).
   buffer.add(
-    obs, actions, np.array([50.0], dtype=np.float32),
+    obs, actions, np.array([50.0], dtype=np.float64),
     np.array([True]), np.array([False]), np.array([10.0], dtype=np.float32)
   )
 
@@ -204,7 +204,7 @@ def test_get_minibatches_yields_all_samples_with_expected_shapes():
     # rewards = [[1, 2], [11, 12], [21, 22], [31, 32]]
     obs = np.full((n_envs, *obs_shape), step, dtype=np.uint8)
     actions = np.arange(n_envs, dtype=np.int32)
-    rewards = np.array([step * 10 + 1, step * 10 + 2], dtype=np.float32)
+    rewards = np.array([step * 10 + 1, step * 10 + 2], dtype=np.float64)
     dones = np.ones(n_envs, dtype=bool)
     autoreset = np.zeros(n_envs, dtype=bool)
     values = np.zeros(n_envs, dtype=np.float32)
