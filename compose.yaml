@@ -7,6 +7,9 @@ services:
     - .:/app
     image: super-mario-bros-actor-critic
     user: "${UID:-1000}:${UID:-1000}"
+    entrypoint: []
+    command: ["sleep", "infinity"]
+    init: true
 
     deploy:
       resources:

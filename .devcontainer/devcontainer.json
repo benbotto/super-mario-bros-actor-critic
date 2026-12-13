@@ -1,9 +1,6 @@
 {
   "name": "super-mario-bros-actor-critic",
-  "dockerComposeFile": [
-    "../compose.yaml",
-    "compose.devcontainer.yaml"
-  ],
+  "dockerComposeFile": "../compose.yaml",
   "service": "super-mario-bros-actor-critic",
   "customizations": {
     "vscode": {
