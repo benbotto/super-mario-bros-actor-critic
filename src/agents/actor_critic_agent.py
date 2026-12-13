@@ -10,8 +10,18 @@ type IntVector = NDArray[np.int32]  # Shape: (N,)
 type FloatVector = NDArray[np.float32]  # Shape: (N,)
 
 class ActorCriticAgent:
-  def __init__(self, model: ActorCriticNetwork):
+  def __init__(self,
+    model: Model,
+    learning_rate: float,
+    decay_steps: int,
+    vf_coef: float,
+    ent_coef: float,
+    max_grad_norm: float,
+  ):
     self._model = model
+    self._vf_coef = vf_coef
+    self._ent_coef = ent_coef
+    self._max_grad_norm = max_grad_norm
 
   """
   Takes (n_envs, 4, 84, 84) uint8 obs and returns NumPy arrays for the

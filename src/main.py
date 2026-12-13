@@ -1,4 +1,13 @@
-from constants import NUM_ENVS, NUM_ROLLOUTS, ROLLOUT_NUM_STEPS, SAVE_STATE
+from constants import (
+  ENT_BONUS_COEF,
+  LEARNING_RATE,
+  MAX_GRAD_NORM,
+  NUM_ENVS,
+  NUM_ROLLOUTS,
+  ROLLOUT_NUM_STEPS,
+  SAVE_STATE,
+  VALUE_FUNC_COEF,
+)
 from runners import Trainer
 import argparse
 
@@ -44,6 +53,31 @@ def main():
     default=ROLLOUT_NUM_STEPS,
     help='Number of steps per rollout (default: %(default)s)',
   )
+  train_parser.add_argument(
+    '--learning-rate',
+    type=float,
+    default=LEARNING_RATE,
+    help='Learning rate for the Adam optimizer (default: %(default)s)',
+  )
+  train_parser.add_argument(
+    '--value-func-coef',
+    type=float,
+    default=VALUE_FUNC_COEF,
+    help='Value function coefficent (default: %(default)s). Balance ' +
+      'value_loss network update strength relative to policy_loss.',
+  )
+  train_parser.add_argument(
+    '--ent-bonus-coef',
+    type=float,
+    default=ENT_BONUS_COEF,
+    help='Entropy bonus coefficent (default: %(default)s). Controls exploration.',
+  )
+  train_parser.add_argument(
+    '--max-grad-norm',
+    type=float,
+    default=MAX_GRAD_NORM,
+    help='Max gradient norm (default: %(default)s).',
+  )
 
   # 'evaluate' subcommand (only has common arguments).
   subparsers.add_parser(
@@ -58,7 +92,11 @@ def main():
     print('\nStarting training.')
     print(f'Envs: {args.num_envs} ' +
       f'Rollouts: {args.num_rollouts} ' +
-      f'Rollout steps: {args.rollout_num_steps}'
+      f'Rollout steps: {args.rollout_num_steps} ' +
+      f'Learning rate: {args.learning_rate} ' +
+      f'Value function coefficient: {args.value_func_coef} ' +
+      f'Entropy bonus coefficient: {args.ent_bonus_coef} ' +
+      f'Max gradient norm: {args.max_grad_norm} '
       '\n'
     )
 
@@ -67,6 +105,10 @@ def main():
       args.num_envs,
       args.num_rollouts,
       args.rollout_num_steps,
+      args.learning_rate,
+      args.value_func_coef,
+      args.ent_bonus_coef,
+      args.max_grad_norm,
     )
     trainer.train()
   elif args.mode == 'evaluate':

@@ -48,3 +48,22 @@ GAE_LAMBDA = 0.95
 # transposed, and the ActorCritic model usesa Permute layer for the
 # transposition.
 OBS_SHAPE = (4, 84, 84)
+
+# Starting learning rate, which decays to 0 over NUM_ROLLOUTS updates.
+LEARNING_RATE = 2.5e-4
+
+# Value function coefficient. Since the Actor and Critic share a common network
+# backbone, the Critic (value) loss can dominate the shared backbone's weight
+# updates, especially early on when there are large swings in returns. This
+# is multiplied by the value_loss to balance how much the Critic's loss updates
+# the shared network.
+VALUE_FUNC_COEF = 0.5
+
+# The gets multiplied by entropy_loss. The Entropy Bonus pushes action
+# probabilities toward entropy (i.e. flattens them) to encourage exploration
+# versus exploitation. This coefficient controls the strength; a higher value
+# causes more exploration.
+ENT_BONUS_COEF = 0.01
+
+# Clips gradient norms (maximum allows gradient).
+MAX_GRAD_NORM = 0.5
