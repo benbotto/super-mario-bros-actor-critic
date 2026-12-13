@@ -67,7 +67,12 @@ class Mario(Wrapper):
     # Stacks frames so that the agent can tell what's moving.
     env = FrameStackObservation(env, stack_size=FRAME_STACK_SIZE)
 
-    # Rewards are divided by the max to normalize to the range [-1, 1].
+    # Rewards are scaled down. There's a big bonus reward when Mario finishes a
+    # level, and a big consequence for dying. Those large rewards can cause
+    # large gradients in the Critic that can destabilize training because the
+    # Actor and Critic share a common network with different heads, and large
+    # rewards can overwhelm the entropy bonus, preventing exploration. Scaling
+    # rather than clipping keeps the reward ratio intact.
     env = TransformReward(env, lambda r: float(r) / REWARD_DIVISOR)
 
     # Custom env with compound actions like RUN RIGHT. The action space is
