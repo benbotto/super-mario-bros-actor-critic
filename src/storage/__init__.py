@@ -1,3 +1,3 @@
-from .rollout_buffer import RolloutBuffer
+from .rollout_buffer import Minibatch, RolloutBuffer
 
-__all__ = ['RolloutBuffer']
+__all__ = ['MiniBatch', 'RolloutBuffer']

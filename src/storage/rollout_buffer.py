@@ -89,16 +89,8 @@ class RolloutBuffer:
   The Advantage is used for the Actor loss. It's the Returns less the Values
   from the Critic: A(s, a) = G(s, a) - V(s). Advantage is a measure of how much
   better or worse the selected action a from state s was than predicted, if
-  policy π were followed after that action.  More detail can be found, here:
+  policy π were followed after that action. More detail can be found, here:
   https://spinningup.openai.com/en/latest/spinningup/rl_intro.html#advantage-functions
-
-  When the advantage A(s, a) is near 0, meaning that the value predictions are
-  accurate, the policy doesn't change much. Conversely, if A is large, the
-  probability predictions that are near 0 have a steep gradient, and those near
-  1 have a relatively gradual gradient.
-
-  More detail can be found in this lenghty lecture (the timestamp shows the
-  formula): https://www.youtube.com/watch?v=EKqxumCuAAY&t=3743s
 
   Because rollouts are used--running some number of steps between training--
   episodes are incomplete (128 steps isn't enough to complete a level in a

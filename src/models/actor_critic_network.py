@@ -1,10 +1,8 @@
 from constants import OBS_SHAPE
 import numpy as np
 import tensorflow as tf
+from typing import Tuple
 from keras import layers, models, Model, initializers
-from keras.losses import Huber
-from keras.optimizers.schedules import PolynomialDecay
-from keras.optimizers import Adam
 
 class ActorCriticNetwork(Model):
   """
@@ -29,9 +27,7 @@ class ActorCriticNetwork(Model):
   def __init__(
     self,
     num_actions: int,
-    input_shape=OBS_SHAPE,
-    learning_rate=2.5e-4,
-    decay_steps=5000,
+    input_shape: Tuple[int, int, int] = OBS_SHAPE,
   ):
     super().__init__()
 
@@ -89,57 +85,11 @@ class ActorCriticNetwork(Model):
       name='MarioActorCritic',
     )
 
-    # For the Critic loss (see compute_loss).
-    self._critic_loss_func = Huber(reduction='none')
-
-    # Adam optimizer for applying gradients, with a learning rate decay.
-    lr_schedule = PolynomialDecay(
-      initial_learning_rate=learning_rate,
-      decay_steps=decay_steps,
-      end_learning_rate=0.0,
-      power=1.0,
-    )
-
-    self._optimizer = Adam(learning_rate=lr_schedule, epsilon=1e-5) # type: ignore
-
   """
   Forward pass.
   """
   def call(self, observations):
     return self._model(observations)
-
-  """
-  Only one model is used, so the Actor and Critic loss are combined by adding
-  them together.
-
-  For the Actor loss, the Advantage is calculated.  It's the standardized
-  returns less the values from the Critic, G(s_t,a_t) - V(s_t), a measure of how
-  much better or worse the selected action a_t from state s_t was than
-  predicted, if policy π were followed after that action.  More detail can be
-  found, here:
-  https://spinningup.openai.com/en/latest/spinningup/rl_intro.html#advantage-functions
-  The Actor loss is then the log of the action probabilities multiplied by the
-  advantange, summed:
-
-  L_actor = -Σ(log[π(a_t|s_t)] * [G(s_t,a_t) - V(s_t)])
-
-  When the advantage A is near 0, meaning that the value predictions are
-  accurate, the policy doesn't change much. Conversely, if A is large, the
-  probability predictions that are near 0 have a steep gradient, and those near
-  1 have a relatively gradual gradient.
-
-  More detail can be found in this lenghty lecture (the timestamp shows the
-  formula): https://www.youtube.com/watch?v=EKqxumCuAAY&t=3743s
-
-  The Critic loss is simpler.  The Critic is trained to be as closs as possible
-  to the returns, G.  Huber loss is used, where values is the "expected" and
-  returns is the "actual" (or "predicted" and "true").
-  """
-  def compute_loss(self, action_probs, values, returns):
-    actor_loss = -tf.reduce_sum(tf.math.log(action_probs) * (returns - values))
-    critic_loss = self._critic_loss_func(returns, values)
-
-    return actor_loss + critic_loss # type: ignore
 
   """
   Apply gradients to the model's trainable parameters using the optimizer.

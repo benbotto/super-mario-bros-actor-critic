@@ -57,9 +57,9 @@ class Trainer:
 
       # Single A2C update pass over the full rollout batch (no multi-epoch reuse).
       for batch in self._buffer.get_minibatches(self._rollout_num_steps * self._num_envs):
-        #self._agent.train_step(batch)
-        print('Train on batch')
-        #print(batch)
+        if (rollout + 1) % 500 == 0:
+          print(f'Train on rollout {rollout + 1} batch.')
+        self._agent.train_step(batch)
 
       self._buffer.reset()
     self._envs.close()
