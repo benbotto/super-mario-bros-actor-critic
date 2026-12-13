@@ -18,6 +18,7 @@ from gymnasium.wrappers import (
 )
 from gymnasium import Wrapper
 from .mario_actions import MarioActions
+from .max_reward_logger import MaxRewardLogger
 import stable_retro as retro
 
 """
@@ -46,6 +47,10 @@ class Mario(Wrapper):
         name_prefix=f'{GAME}-env{env_id}',
         episode_trigger=lambda episode: episode % VIDEO_FREQ == 0,
       )
+
+    # Prints out max rewards. Raw rewards, prior to frame skipping or reward
+    # transformation.
+    env = MaxRewardLogger(env, env_id)
 
     # Adds a probablity of repeating the last action, which makes the environment
     # somewhat stochastic. That way, the agent learns behavior based on the visual
