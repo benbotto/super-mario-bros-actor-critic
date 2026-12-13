@@ -11,7 +11,7 @@ GAME = 'SuperMarioBros-Nes-v0'
 SAVE_STATE = 'Level1-1'
 
 # How frequently to record a video (episodes).
-VIDEO_FREQ = 3
+VIDEO_FREQ = 10
 
 # Number of frames to skip.
 FRAME_SKIP_SIZE = 4
