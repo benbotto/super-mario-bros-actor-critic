@@ -5,7 +5,6 @@ from constants import (
   GAME,
   INT_DIR,
   REWARD_DIVISOR,
-  VIDEO_FREQ,
 )
 from gymnasium.wrappers import (
   FrameStackObservation,
@@ -25,7 +24,7 @@ import stable_retro as retro
 Super Mario Bros. Stable Retro environment wrapped for training.
 """
 class Mario(Wrapper):
-  def __init__(self, state: str, record_video: bool, env_id: int = 0):
+  def __init__(self, state: str, video_freq: int = 0, env_id: int = 0):
     # Load the custom Super Mario Bros. integration, which has a custom `done`
     # and `reward` specified in scenario.json/scenario.lua.
     if INT_DIR not in retro.data.Integrations.CUSTOM.paths: # type: ignore
@@ -39,13 +38,13 @@ class Mario(Wrapper):
     )
 
     # Record a video every so often for one environment.
-    if record_video:
+    if video_freq != 0:
       env = RecordVideo(
         env,
         video_folder=str(DATA_DIR),
         fps=60,
         name_prefix=f'{GAME}-env{env_id}',
-        episode_trigger=lambda episode: episode % VIDEO_FREQ == 0,
+        episode_trigger=lambda episode: episode % video_freq == 0,
       )
 
     # Prints out max rewards. Raw rewards, prior to frame skipping or reward

@@ -12,6 +12,7 @@ class Trainer:
     num_envs: int,
     num_rollouts: int,
     rollout_num_steps: int,
+    video_freq: int,
     learning_rate: float,
     vf_coef: float,
     ent_coef: float,
@@ -21,7 +22,7 @@ class Trainer:
     self._num_rollouts = num_rollouts
     self._rollout_num_steps = rollout_num_steps
 
-    self._envs = AsyncVectorMario(save_state, num_envs)
+    self._envs = AsyncVectorMario(save_state, num_envs, video_freq)
     self._model = ActorCriticNetwork(self._envs.single_action_space.n) # type: ignore
     self._agent = ActorCriticAgent(
       self._model,

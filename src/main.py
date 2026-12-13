@@ -7,6 +7,7 @@ from constants import (
   ROLLOUT_NUM_STEPS,
   SAVE_STATE,
   VALUE_FUNC_COEF,
+  VIDEO_FREQ,
 )
 from runners import Trainer
 import argparse
@@ -54,6 +55,12 @@ def main():
     help='Number of steps per rollout (default: %(default)s)',
   )
   train_parser.add_argument(
+    '--video-freq',
+    type=int,
+    default=VIDEO_FREQ,
+    help='Video record frequency, in episodes (default: %(default)s).',
+  )
+  train_parser.add_argument(
     '--learning-rate',
     type=float,
     default=LEARNING_RATE,
@@ -90,13 +97,14 @@ def main():
 
   if args.mode == 'train':
     print('\nStarting training.')
-    print(f'Envs: {args.num_envs} ' +
-      f'Rollouts: {args.num_rollouts} ' +
-      f'Rollout steps: {args.rollout_num_steps} ' +
-      f'Learning rate: {args.learning_rate} ' +
-      f'Value function coefficient: {args.value_func_coef} ' +
-      f'Entropy bonus coefficient: {args.ent_bonus_coef} ' +
-      f'Max gradient norm: {args.max_grad_norm} '
+    print(f'Envs: {args.num_envs}\n' +
+      f'Rollouts: {args.num_rollouts}\n' +
+      f'Rollout steps: {args.rollout_num_steps}\n' +
+      f'Video record frequency: {args.video_freq}\n' +
+      f'Learning rate: {args.learning_rate}\n' +
+      f'Value function coefficient: {args.value_func_coef}\n' +
+      f'Entropy bonus coefficient: {args.ent_bonus_coef}\n' +
+      f'Max gradient norm: {args.max_grad_norm}\n'
       '\n'
     )
 
@@ -105,6 +113,7 @@ def main():
       args.num_envs,
       args.num_rollouts,
       args.rollout_num_steps,
+      args.video_freq,
       args.learning_rate,
       args.value_func_coef,
       args.ent_bonus_coef,
