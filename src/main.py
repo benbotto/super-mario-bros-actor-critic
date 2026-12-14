@@ -105,7 +105,6 @@ def main():
       f'Value function coefficient: {args.value_func_coef}\n' +
       f'Entropy bonus coefficient: {args.ent_bonus_coef}\n' +
       f'Max gradient norm: {args.max_grad_norm}\n'
-      '\n'
     )
 
     trainer = Trainer(
