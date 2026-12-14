@@ -1,3 +1,10 @@
+from constants import (
+  ENT_BONUS_COEF,
+  LEARNING_RATE,
+  MAX_GRAD_NORM,
+  NUM_ROLLOUTS,
+  VALUE_FUNC_COEF,
+)
 from keras import Model
 from keras.losses import Huber
 from keras.optimizers.schedules import PolynomialDecay
@@ -21,11 +28,11 @@ class TrainMetrics(TypedDict):
 class ActorCriticAgent:
   def __init__(self,
     model: Model,
-    learning_rate: float,
-    decay_steps: int,
-    vf_coef: float,
-    ent_coef: float,
-    max_grad_norm: float,
+    learning_rate: float = LEARNING_RATE,
+    decay_steps: int = NUM_ROLLOUTS,
+    vf_coef: float = VALUE_FUNC_COEF,
+    ent_coef: float = ENT_BONUS_COEF,
+    max_grad_norm: float = MAX_GRAD_NORM,
   ):
     self._model = model
     self._vf_coef = vf_coef
@@ -67,9 +74,7 @@ class ActorCriticAgent:
   envs.step(actions) and buffer.add(...).
   """
   @tf.function(
-    input_signature=[
-      tf.TensorSpec(shape=[None, 4, 84, 84], dtype=tf.uint8)
-    ],
+    input_signature=[tf.TensorSpec(shape=[None, 4, 84, 84], dtype=tf.uint8)],
   )
   def _act_tf(
     self,
@@ -84,6 +89,22 @@ class ActorCriticAgent:
     actions = tf.squeeze(actions, axis=-1)
 
     return actions, tf.squeeze(values, axis=-1)
+
+  """
+  Picks an action deterministically using argmax.
+  """
+  def act_deterministic(self, observations: ObsBatch) -> IntVector:
+    actions = self._act_deterministic_tf(tf.convert_to_tensor(observations))
+
+    return actions.numpy()
+
+  @tf.function(
+    input_signature=[tf.TensorSpec(shape=[None, 4, 84, 84], dtype=tf.uint8)],
+  )
+  def _act_deterministic_tf(self, observations: tf.Tensor) -> tf.Tensor:
+    action_logits, _ = self._model(observations)
+
+    return tf.argmax(action_logits, axis=-1)
 
   """
   Trains on a batch of samples from RolloutBuffer and returns metrics.
