@@ -2,9 +2,9 @@ from constants import OBS_SHAPE
 import numpy as np
 import tensorflow as tf
 from typing import Tuple
-from keras import layers, models, Model, initializers
+from keras import layers, models, initializers
 
-class ActorCriticNetwork(Model):
+class ActorCriticNetwork(models.Model):
   """
   Initialize the model, using Orthogonal initializers (Stable-Baselines3 best
   practices), and a network matching the Nature DQN paper:
@@ -28,9 +28,8 @@ class ActorCriticNetwork(Model):
     self,
     num_actions: int,
     input_shape: Tuple[int, int, int] = OBS_SHAPE,
+    **kwargs,
   ):
-    super().__init__()
-
     conv_init   = initializers.Orthogonal(gain=np.sqrt(2))
     actor_init  = initializers.Orthogonal(gain=0.01)
     critic_init = initializers.Orthogonal(gain=1.0)
@@ -79,20 +78,10 @@ class ActorCriticNetwork(Model):
       kernel_initializer=critic_init, bias_initializer='zeros' # type: ignore
     )(common)
 
-    self._model = models.Model(
+    super().__init__(
       inputs=inputs,
       outputs=[action_logits, value],
       name='MarioActorCritic',
+      **kwargs,
     )
 
-  """
-  Forward pass.
-  """
-  def call(self, observations):
-    return self._model(observations)
-
-  """
-  Apply gradients to the model's trainable parameters using the optimizer.
-  """
-  def apply_gradients(self, gradients):
-    self._optimizer.apply_gradients(zip(gradients, self.trainable_variables))

@@ -2,21 +2,21 @@ import numpy as np
 import pytest
 import tensorflow as tf
 from agents import ActorCriticAgent
-from keras import Model
+from keras import models
 from keras.layers import Dense, Flatten, Input, Permute, Rescaling
 from storage import Minibatch
 
 """
 Builds a fast dummy model matching the (4, 84, 84) uint8 input spec.
 """
-def build_tiny_model(num_actions=7) -> Model:
+def build_tiny_model(num_actions=7) -> models.Model:
   inputs = Input(shape=(4, 84, 84), dtype=tf.uint8)
   permute = Permute((2, 3, 1))(inputs)
   rescale = Rescaling(1.0 / 255.0)(permute)
   flat = Flatten()(rescale)
   logits = Dense(num_actions)(flat)
   values = Dense(1)(flat)
-  return Model(inputs=inputs, outputs=[logits, values])
+  return models.Model(inputs=inputs, outputs=[logits, values])
 
 @pytest.fixture
 def agent() -> ActorCriticAgent:
