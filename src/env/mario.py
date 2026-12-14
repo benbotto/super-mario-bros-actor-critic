@@ -24,7 +24,13 @@ import stable_retro as retro
 Super Mario Bros. Stable Retro environment wrapped for training.
 """
 class Mario(Wrapper):
-  def __init__(self, state: str, video_freq: int = 0, env_id: int = 0):
+  def __init__(
+    self,
+    state: str,
+    video_freq: int = 0,
+    env_id: int = 0,
+    stochastic: bool = True,
+  ):
     # Load the custom Super Mario Bros. integration, which has a custom `done`
     # and `reward` specified in scenario.json/scenario.lua.
     if INT_DIR not in retro.data.Integrations.CUSTOM.paths: # type: ignore
@@ -51,10 +57,12 @@ class Mario(Wrapper):
     # transformation.
     env = MaxRewardLogger(env, env_id)
 
-    # Adds a probablity of repeating the last action, which makes the environment
-    # somewhat stochastic. That way, the agent learns behavior based on the visual
-    # observations instead of just remembering a sequence of button presses.
-    env = StickyAction(env, repeat_action_probability=0.25)
+    # Adds a probablity of repeating the last action, which makes the
+    # environment somewhat stochastic. That way, the agent learns behavior based
+    # on the visual observations instead of just remembering a sequence of
+    # button presses.
+    if stochastic:
+      env = StickyAction(env, repeat_action_probability=0.25)
 
     # Skip 4 frames, and return the max observation (for flashing sprites).
     env = MaxAndSkipObservation(env, skip=FRAME_SKIP_SIZE)
