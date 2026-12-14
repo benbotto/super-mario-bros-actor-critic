@@ -4,6 +4,7 @@ local prev_score = nil
 local prev_coins = nil
 local prev_powerup = nil
 local prev_lives = nil
+local prev_world = nil
 local dead_penalized = false
 local completion_rewarded = false
 
@@ -42,6 +43,20 @@ local function is_flag_get()
   return state == 0x04 or state == 0x05 or event_music == 0x20
 end
 
+-- "warp" e.g. the pipes at the end of level 1-2.
+function is_warp()
+  local curr_world = data.world
+
+  if prev_world ~= nil and curr_world > prev_world then
+    -- Mario changed world via a pipe (state 3) rather than beating a castle.
+    if data.state == 3 or data.level ~= 3 then
+      return true
+    end
+    return true
+  end
+  return false
+end
+
 function reward()
   local curr_x = get_x()
   local curr_time = data.time or 0
@@ -49,6 +64,7 @@ function reward()
   local curr_coins = data.coins or 0
   local curr_powerup = get_powerup_level()
   local curr_lives = data.lives or 0
+  local curr_world = data.world or 0
 
   -- Initialize baselines on the first step.
   if x_position_max == nil then
@@ -58,6 +74,7 @@ function reward()
     prev_coins = curr_coins
     prev_powerup = curr_powerup
     prev_lives = curr_lives
+    prev_world = cur_world
     return 0
   end
 
@@ -98,9 +115,9 @@ function reward()
   -- 5. Powerup reward: +5 on powerup gain, -5 on damage downgrade.
   local powerup_reward = (curr_powerup - prev_powerup) * 5
 
-  -- 6. Completion reward: +50 once upon reaching flagpole / Bowser.
+  -- 6. Completion reward: +50 once upon reaching flagpole / Bowser or warping.
   local completion_reward = 0
-  if not completion_rewarded and is_flag_get() then
+  if not completion_rewarded and (is_flag_get() or is_warp()) then
     completion_reward = 50
     completion_rewarded = true
   end
@@ -117,6 +134,7 @@ function reward()
   prev_coins = curr_coins
   prev_powerup = curr_powerup
   prev_lives = curr_lives
+  prev_world = curr_world
 
   return progress_reward
     + time_penalty
@@ -128,6 +146,10 @@ function reward()
 end
 
 function done()
-  -- Terminate immediately on death or flagpole grab.
-  return dead_penalized or is_dying_or_dead() or completion_rewarded or is_flag_get()
+  -- Terminate immediately on death, flagpole grab, or warp.
+  return dead_penalized or
+    is_dying_or_dead() or
+    completion_rewarded or
+    is_flag_get() or
+    is_warp()
 end
