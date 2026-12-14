@@ -26,7 +26,7 @@ NUM_ENVS = 16
 ROLLOUT_NUM_STEPS = 32
 
 # How many rollouts (updates) to run.
-NUM_ROLLOUTS = 12_000
+NUM_ROLLOUTS = 14_000
 
 # Reward divisor, for normalizing rewards. Matches the death penalty.
 # (See scenario.lua.)
