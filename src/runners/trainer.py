@@ -25,9 +25,9 @@ class Trainer:
     self._rollout_num_steps = rollout_num_steps
 
     self._envs = AsyncVectorMario(save_state, num_envs, video_freq)
-    self._model = ActorCriticNetwork(self._envs.single_action_space.n) # type: ignore
+    model = ActorCriticNetwork(self._envs.single_action_space.n) # type: ignore
     self._agent = ActorCriticAgent(
-      self._model,
+      model,
       learning_rate,
       num_rollouts,
       vf_coef,
@@ -45,7 +45,7 @@ class Trainer:
       # Collect n_steps across all parallel environments.
       for _ in range(self._rollout_num_steps):
         actions, values = self._agent.act(obs)
-        next_obs, rewards, terminateds, truncateds, infos = self._envs.step(actions)
+        next_obs, rewards, terminateds, truncateds, _ = self._envs.step(actions)
         dones = np.logical_or(terminateds, truncateds)
 
         self._buffer.add(obs, actions, rewards, dones, autoreset, values)
