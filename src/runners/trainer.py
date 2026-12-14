@@ -1,5 +1,5 @@
 from agents import ActorCriticAgent
-from constants import OBS_SHAPE
+from constants import DATA_DIR, OBS_SHAPE
 from env import AsyncVectorMario
 from models import ActorCriticNetwork
 from storage import RolloutBuffer
@@ -19,6 +19,7 @@ class Trainer:
     ent_coef: float,
     max_grad_norm: float,
   ):
+    self._save_state = save_state
     self._num_envs = num_envs
     self._num_rollouts = num_rollouts
     self._rollout_num_steps = rollout_num_steps
@@ -73,3 +74,8 @@ class Trainer:
 
       self._buffer.reset()
     self._envs.close()
+
+    # Save the model.
+    save_file = str(DATA_DIR / f'{self._save_state}.keras')
+    print(f'Saving model to {save_file}')
+    self._agent.save_model(save_file)
