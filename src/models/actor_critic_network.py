@@ -1,9 +1,11 @@
-from constants import OBS_SHAPE
+import keras
 import numpy as np
 import tensorflow as tf
+from constants import OBS_SHAPE
 from typing import Tuple
 from keras import layers, models, initializers
 
+@keras.saving.register_keras_serializable()
 class ActorCriticNetwork(models.Model):
   """
   Initialize the model, using Orthogonal initializers (Stable-Baselines3 best
@@ -30,6 +32,9 @@ class ActorCriticNetwork(models.Model):
     input_shape: Tuple[int, int, int] = OBS_SHAPE,
     **kwargs,
   ):
+    self._num_actions = num_actions
+    self._input_shape = input_shape
+
     conv_init   = initializers.Orthogonal(gain=np.sqrt(2))
     actor_init  = initializers.Orthogonal(gain=0.01)
     critic_init = initializers.Orthogonal(gain=1.0)
@@ -81,7 +86,14 @@ class ActorCriticNetwork(models.Model):
     super().__init__(
       inputs=inputs,
       outputs=[action_logits, value],
-      name='MarioActorCritic',
       **kwargs,
     )
 
+  def get_config(self):
+    config = super().get_config()
+    config.update({
+      'num_actions': self._num_actions,
+      'input_shape': self._input_shape,
+    })
+
+    return config
