@@ -65,5 +65,5 @@ VALUE_FUNC_COEF = 0.5
 # causes more exploration.
 ENT_BONUS_COEF = 0.01
 
-# Clips gradient norms (maximum allows gradient).
+# Clips gradient norms (maximum allowed gradient).
 MAX_GRAD_NORM = 0.5
