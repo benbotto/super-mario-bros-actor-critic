@@ -299,3 +299,15 @@ class ActorCriticAgent:
     entropy = -tf.reduce_sum(probs * log_probs, axis=-1)
 
     return -tf.reduce_sum(entropy * valid_mask) / valid_count
+
+  """
+  Saves the model architecture and weights to a .keras file.
+  """
+  def save_model(self, filepath: str) -> None:
+    self._model.save(filepath)
+
+  """
+  Loads a saved .keras model and re-links it to the agent.
+  """
+  def load_model(self, filepath: str) -> None:
+    self._model = tf.keras.models.load_model(filepath)
