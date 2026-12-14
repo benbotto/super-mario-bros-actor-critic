@@ -3,6 +3,7 @@ from constants import OBS_SHAPE
 from env import AsyncVectorMario
 from models import ActorCriticNetwork
 from storage import RolloutBuffer
+from time import perf_counter
 import numpy as np
 
 class Trainer:
@@ -37,6 +38,7 @@ class Trainer:
   def train(self) -> None:
     obs, _ = self._envs.reset()
     autoreset = np.zeros(self._num_envs, dtype=bool)
+    start = perf_counter()
 
     for rollout in range(self._num_rollouts):
       # Collect n_steps across all parallel environments.
@@ -58,9 +60,16 @@ class Trainer:
 
       # Single A2C update pass over the full rollout batch (no multi-epoch reuse).
       for batch in self._buffer.get_minibatches(self._rollout_num_steps * self._num_envs):
-        if (rollout + 1) % 500 == 0:
-          print(f'Train on rollout {rollout + 1} batch.')
         self._agent.train_step(batch)
+
+        if (rollout + 1) % 100 == 0:
+          end = perf_counter()
+          elapsed = end - start
+          print(
+            f'\nTrained on batch for rollout {rollout + 1}.\n' +
+            f'Elapsed time: {elapsed:.2f}s.\n' +
+            f'Time per rollout: {elapsed / (rollout + 1):.2f}s.\n'
+          )
 
       self._buffer.reset()
     self._envs.close()
