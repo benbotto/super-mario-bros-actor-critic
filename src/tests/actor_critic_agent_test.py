@@ -21,7 +21,14 @@ def build_tiny_model(num_actions=7) -> Model:
 @pytest.fixture
 def agent() -> ActorCriticAgent:
   model = build_tiny_model(num_actions=7)
-  return ActorCriticAgent(model, learning_rate=1e-3, decay_steps=1000)
+  return ActorCriticAgent(
+    model,
+    learning_rate=1e-3,
+    decay_steps=1000,
+    vf_coef=0.5,
+    ent_coef=0.01,
+    max_grad_norm=0.5,
+  )
 
 def test_act_returns_expected_shapes_and_dtypes(agent: ActorCriticAgent):
   batch_size = 3
