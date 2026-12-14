@@ -9,7 +9,7 @@ from constants import (
   VALUE_FUNC_COEF,
   VIDEO_FREQ,
 )
-from runners import Trainer
+from runners import Evaluator, Trainer
 import argparse
 
 def main():
@@ -21,7 +21,7 @@ def main():
     help='Action to perform: train or evaluate',
   )
 
-  # Parent parser for arguments shared across both modes
+  # Parent parser for arguments shared across both modes.
   common_parser = argparse.ArgumentParser(add_help=False)
   common_parser.add_argument(
     '--save-state',
@@ -87,10 +87,16 @@ def main():
   )
 
   # 'evaluate' subcommand (only has common arguments).
-  subparsers.add_parser(
+  eval_parser = subparsers.add_parser(
     'evaluate',
     parents=[common_parser],
     help='Evaluate the model',
+  )
+  eval_parser.add_argument(
+    '--model-save-file',
+    type=str,
+    required=True,
+    help="Path to a Keras save file."
   )
 
   args = parser.parse_args()
@@ -98,6 +104,7 @@ def main():
   if args.mode == 'train':
     print('\nStarting training.')
     print(f'Envs: {args.num_envs}\n' +
+      f'Save state: {args.save_state}\n' +
       f'Rollouts: {args.num_rollouts}\n' +
       f'Rollout steps: {args.rollout_num_steps}\n' +
       f'Video record frequency: {args.video_freq}\n' +
@@ -120,7 +127,14 @@ def main():
     )
     trainer.train()
   elif args.mode == 'evaluate':
-    print('Starting evaluation (stub)...')
+    print('\nStarting evaluation')
+    print(
+      f'Save state: {args.save_state}\n' +
+      f'Model save file: {args.model_save_file}\n'
+    )
+
+    evaluator = Evaluator(args.save_state, args.model_save_file)
+    evaluator.evaluate()
 
 if __name__ == '__main__':
   main()
