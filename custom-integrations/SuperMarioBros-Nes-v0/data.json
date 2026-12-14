@@ -16,13 +16,9 @@
       "address": 29,
       "type": "|u1"
     },
-    "levelHi": {
-      "address": 1887,
-      "type": "|i1"
-    },
-    "levelLo": {
+    "level": {
       "address": 1884,
-      "type": "|i1"
+      "type": "|u1"
     },
     "lives": {
       "address": 1882,
@@ -50,6 +46,14 @@
     },
     "vertical_screen_pos": {
       "address": 181,
+      "type": "|u1"
+    },
+    "warpzone_control": {
+      "address": 1750,
+      "type": "|u1"
+    },
+    "world": {
+      "address": 1887,
       "type": "|u1"
     },
     "xscrollHi": {
