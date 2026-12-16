@@ -59,7 +59,7 @@ LEARNING_RATE = 2.5e-4
 # the shared network.
 VALUE_FUNC_COEF = 0.5
 
-# The gets multiplied by entropy_loss. The Entropy Bonus pushes action
+# This gets multiplied by entropy_loss. The Entropy Bonus pushes action
 # probabilities toward entropy (i.e. flattens them) to encourage exploration
 # versus exploitation. This coefficient controls the strength; a higher value
 # causes more exploration.
