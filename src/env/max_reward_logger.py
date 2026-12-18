@@ -6,14 +6,13 @@ from gymnasium import Env, Wrapper
 NUM_EPISODES = 100
 
 """
-Logs the maximum episode return and maximum single-step reward.
+Logs the maximum episode return average level completions.
 """
 class MaxRewardLogger(Wrapper):
   def __init__(self, env: Env, env_id: int = 0):
     super().__init__(env)
     self._episode_return = 0.0
     self._max_episode_return = -np.inf
-    self._max_step_reward = -np.inf
     self._env_id = env_id
 
     # Total level completions.
@@ -36,10 +35,6 @@ class MaxRewardLogger(Wrapper):
     r = float(reward)
 
     self._episode_return += r
-    # Max step reward logging.
-    if r > self._max_step_reward:
-      self._max_step_reward = r
-      print(f'Env {self._env_id} got max step reward {self._max_step_reward:.2f}.')
 
     if terminated or truncated:
       # Max episode reward logging.
@@ -71,10 +66,6 @@ class MaxRewardLogger(Wrapper):
   @property
   def max_episode_return(self) -> float:
     return self._max_episode_return
-
-  @property
-  def max_step_reward(self) -> float:
-    return self._max_step_reward
 
   def is_level_complete(self, info) -> bool:
     # state 4 and 5 are flagpole slide and autowalk to castle.
