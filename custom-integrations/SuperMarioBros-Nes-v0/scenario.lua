@@ -7,6 +7,7 @@ local prev_lives = nil
 local prev_world = nil
 local dead_penalized = false
 local completion_rewarded = false
+local stagnant_frames = 0
 
 local function get_x()
   return (data.xscrollHi or 0) * 256 + (data.xscrollLo or 0)
@@ -52,7 +53,6 @@ function is_warp()
     if data.state == 3 or data.level ~= 3 then
       return true
     end
-    return true
   end
   return false
 end
