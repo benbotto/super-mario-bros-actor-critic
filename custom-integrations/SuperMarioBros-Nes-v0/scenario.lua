@@ -74,7 +74,7 @@ function reward()
     prev_coins = curr_coins
     prev_powerup = curr_powerup
     prev_lives = curr_lives
-    prev_world = cur_world
+    prev_world = curr_world
     return 0
   end
 
