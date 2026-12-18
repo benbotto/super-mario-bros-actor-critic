@@ -43,7 +43,7 @@ class Mario(Wrapper):
       inttype=retro.data.Integrations.CUSTOM_ONLY, # type: ignore
     )
 
-    # Record a video every so often for one environment.
+    # Record a video every so often.
     if video_freq != 0:
       env = RecordVideo(
         env,
@@ -53,9 +53,9 @@ class Mario(Wrapper):
         episode_trigger=lambda episode: episode % video_freq == 0,
       )
 
-    # Prints out max rewards. Raw rewards, prior to frame skipping or reward
-    # transformation.
-    env = MaxRewardLogger(env, env_id)
+    # Custom env with compound actions like RUN RIGHT. The action space is
+    # Discrete(11).
+    env = MarioActions(env)
 
     # Adds a probablity of repeating the last action, which makes the
     # environment somewhat stochastic. That way, the agent learns behavior based
@@ -82,8 +82,7 @@ class Mario(Wrapper):
     # rather than clipping keeps the reward ratio intact.
     env = TransformReward(env, lambda r: float(r) / REWARD_DIVISOR)
 
-    # Custom env with compound actions like RUN RIGHT. The action space is
-    # Discrete(11).
-    env = MarioActions(env)
+    # Prints out max rewards and average level completions.
+    env = MaxRewardLogger(env, env_id)
 
     super().__init__(env)
