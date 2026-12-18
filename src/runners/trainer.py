@@ -69,15 +69,18 @@ class Trainer:
 
       # Single A2C update pass over the full rollout batch (no multi-epoch reuse).
       for batch in self._buffer.get_minibatches(self._rollout_num_steps * self._num_envs):
-        self._agent.train_step(batch)
+        loss_metrics = self._agent.train_step(batch)
 
         if (rollout + 1) % 100 == 0:
           end = perf_counter()
           elapsed = end - start
           print(
             f'\nTrained on batch for rollout {rollout + 1}.\n' +
-            f'Elapsed time: {elapsed:.2f}s.\n' +
-            f'Time per rollout: {elapsed / (rollout + 1):.2f}s.\n'
+            f'Elapsed time: {elapsed:.2f}s\n' +
+            f'Time per rollout: {elapsed / (rollout + 1):.2f}s\n' +
+            f'Value loss: {loss_metrics["value_loss"]:.2f}\n' +
+            f'Policy loss: {loss_metrics['policy_loss']:.2f}\n' +
+            f'Entropy: {loss_metrics['entropy']:.2f}\n'
           )
 
       self._buffer.reset()
