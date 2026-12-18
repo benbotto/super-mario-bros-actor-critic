@@ -78,31 +78,32 @@ function reward()
     return 0
   end
 
-  -- 1. Progress reward: delta past max x, capped at 5 per step.
+  -- Progress reward: delta past max x, capped at 5 per step (for pipes).
   local progress_reward = 0
   local dx = curr_x - x_position_max
   if dx > 0 then
     x_position_max = curr_x
-    if dx <= 5 then
-      progress_reward = dx
-    end
+    progress_reward = math.min(dx, 5)
+    stagnant_frames = 0
+  else
+    stagnant_frames = stagnant_frames + 1
   end
 
-  -- 2. Time penalty: -1 per clock tick, 0 otherwise.
+  -- Time penalty: -1 per clock tick, 0 otherwise.
   local time_penalty = curr_time - prev_time
   -- Ignore level-start timer reset.
   if time_penalty > 0 then
     time_penalty = 0
   end
 
-  -- 3. Score reward: positive score delta / 100.
+  -- Score reward: positive score delta / 100.
   local score_reward = 0
   local d_score = curr_score - prev_score
   if d_score > 0 then
     score_reward = d_score / 100.0
   end
 
-  -- 4. Coin reward: coin delta * 5 (handles 100-coin wraparound).
+  -- Coin reward: coin delta * 5 (handles 100-coin wraparound).
   local coin_reward = 0
   local d_coins = curr_coins - prev_coins
   if d_coins < -50 then
@@ -112,21 +113,27 @@ function reward()
     coin_reward = d_coins * 5
   end
 
-  -- 5. Powerup reward: +5 on powerup gain, -5 on damage downgrade.
+  -- Powerup reward: +5 on powerup gain, -5 on damage downgrade.
   local powerup_reward = (curr_powerup - prev_powerup) * 5
 
-  -- 6. Completion reward: +50 once upon reaching flagpole / Bowser or warping.
+  -- Completion reward: +50 once upon reaching flagpole / Bowser.
   local completion_reward = 0
-  if not completion_rewarded and (is_flag_get() or is_warp()) then
+  if not completion_rewarded and is_flag_get() then
     completion_reward = 50
     completion_rewarded = true
   end
 
-  -- 7. Death penalty: -25 once upon dying.
+  -- Death penalty: -25 once upon dying.
   local death_penalty = 0
   if not dead_penalized and is_dying_or_dead() then
     death_penalty = -25
     dead_penalized = true
+  end
+
+  -- Penalty for stagnation: staying in the same location for ~3 seconds.
+  local stagnation_penalty = 0
+  if stagnant_frames >= 180 then
+    stagnation_penalty = -0.1
   end
 
   prev_time = curr_time
@@ -143,6 +150,7 @@ function reward()
     + powerup_reward
     + completion_reward
     + death_penalty
+    + stagnation_penalty
 end
 
 function done()
