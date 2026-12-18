@@ -1,4 +1,3 @@
-from constants import GAMMA, GAE_LAMBDA
 from typing import Iterator, Tuple, TypedDict
 from numpy.typing import NDArray
 import numpy as np
@@ -23,8 +22,8 @@ class RolloutBuffer:
     n_steps: int,
     n_envs: int,
     obs_shape: Tuple[int, int, int],
-    gamma: float = GAMMA,
-    gae_lambda: float = GAE_LAMBDA,
+    gamma: float,
+    gae_lambda: float,
   ):
     self._n_steps = n_steps
     self._n_envs = n_envs

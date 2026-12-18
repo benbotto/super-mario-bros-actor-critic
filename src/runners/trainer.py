@@ -18,6 +18,8 @@ class Trainer:
     vf_coef: float,
     ent_coef: float,
     max_grad_norm: float,
+    gamma: float,
+    gae_lambda: float,
   ):
     self._save_state = save_state
     self._num_envs = num_envs
@@ -34,7 +36,13 @@ class Trainer:
       ent_coef,
       max_grad_norm,
     )
-    self._buffer = RolloutBuffer(rollout_num_steps, num_envs, OBS_SHAPE)
+    self._buffer = RolloutBuffer(
+      rollout_num_steps,
+      num_envs,
+      OBS_SHAPE,
+      gamma,
+      gae_lambda,
+    )
 
   def train(self) -> None:
     obs, _ = self._envs.reset()

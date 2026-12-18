@@ -1,5 +1,7 @@
 from constants import (
   ENT_BONUS_COEF,
+  GAE_LAMBDA,
+  GAMMA,
   LEARNING_RATE,
   MAX_GRAD_NORM,
   NUM_ENVS,
@@ -85,6 +87,18 @@ def main():
     default=MAX_GRAD_NORM,
     help='Max gradient norm (default: %(default)s).',
   )
+  train_parser.add_argument(
+    '--gamma',
+    type=float,
+    default=GAMMA,
+    help='Discount factor: how much to favor future rewards (default: %(default)s).',
+  )
+  train_parser.add_argument(
+    '--gae-lambda',
+    type=float,
+    default=GAE_LAMBDA,
+    help='General advantage estimation smoothing factor for bias-variance tradeoff (default: %(default)s).',
+  )
 
   # 'evaluate' subcommand (only has common arguments).
   eval_parser = subparsers.add_parser(
@@ -111,7 +125,9 @@ def main():
       f'Learning rate: {args.learning_rate}\n' +
       f'Value function coefficient: {args.value_func_coef}\n' +
       f'Entropy bonus coefficient: {args.ent_bonus_coef}\n' +
-      f'Max gradient norm: {args.max_grad_norm}\n'
+      f'Max gradient norm: {args.max_grad_norm}\n' +
+      f'Gamma: {args.gamma}\n' +
+      f'GAE Lambda: {args.gae_lambda}\n'
     )
 
     trainer = Trainer(
@@ -124,6 +140,8 @@ def main():
       args.value_func_coef,
       args.ent_bonus_coef,
       args.max_grad_norm,
+      args.gamma,
+      args.gae_lambda,
     )
     trainer.train()
   elif args.mode == 'evaluate':
