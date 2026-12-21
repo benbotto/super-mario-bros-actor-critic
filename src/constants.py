@@ -6,9 +6,8 @@ APP_DIR = SRC_DIR.parent
 DATA_DIR = APP_DIR / 'data'
 INT_DIR = APP_DIR / 'custom-integrations'
 
-# Env name and save state.
+# Env name.
 GAME = 'SuperMarioBros-Nes-v0'
-SAVE_STATE = 'Level1-1'
 
 # How frequently to record a video (episodes).
 VIDEO_FREQ = 10
