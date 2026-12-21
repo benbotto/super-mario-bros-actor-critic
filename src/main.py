@@ -7,7 +7,6 @@ from constants import (
   NUM_ENVS,
   NUM_ROLLOUTS,
   ROLLOUT_NUM_STEPS,
-  SAVE_STATE,
   VALUE_FUNC_COEF,
   VIDEO_FREQ,
 )
@@ -25,18 +24,18 @@ def main():
 
   # Parent parser for arguments shared across both modes.
   common_parser = argparse.ArgumentParser(add_help=False)
-  common_parser.add_argument(
-    '--save-state',
-    type=str,
-    default=SAVE_STATE,
-    help='Path or name of the save state (default: %(default)s)',
-  )
 
   # 'train' subcommand (includes --num-envs).
   train_parser = subparsers.add_parser(
     'train',
     parents=[common_parser],
     help='Train the model',
+  )
+  train_parser.add_argument(
+    '--save-states',
+    type=str,
+    required=True,
+    help='Name(s) of the level save state(s), comma delimited (default: %(default)s)',
   )
   train_parser.add_argument(
     '--num-envs',
@@ -107,6 +106,12 @@ def main():
     help='Evaluate the model',
   )
   eval_parser.add_argument(
+    '--save-state',
+    type=str,
+    required=True,
+    help='Name of the level save state (default: %(default)s)',
+  )
+  eval_parser.add_argument(
     '--model-save-file',
     type=str,
     required=True,
@@ -118,7 +123,7 @@ def main():
   if args.mode == 'train':
     print('\nStarting training.')
     print(f'Envs: {args.num_envs}\n' +
-      f'Save state: {args.save_state}\n' +
+      f'Save states: {args.save_states}\n' +
       f'Rollouts: {args.num_rollouts}\n' +
       f'Rollout steps: {args.rollout_num_steps}\n' +
       f'Video record frequency: {args.video_freq}\n' +
@@ -128,10 +133,11 @@ def main():
       f'Max gradient norm: {args.max_grad_norm}\n' +
       f'Gamma: {args.gamma}\n' +
       f'GAE Lambda: {args.gae_lambda}\n'
+      f'Sticky action probability: {args.sticky_action_prob}\n'
     )
 
     trainer = Trainer(
-      args.save_state,
+      args.save_states.split(','),
       args.num_envs,
       args.num_rollouts,
       args.rollout_num_steps,

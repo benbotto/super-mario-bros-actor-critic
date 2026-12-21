@@ -9,7 +9,7 @@ import numpy as np
 class Trainer:
   def __init__(
     self,
-    save_state: str,
+    save_states: list[str],
     num_envs: int,
     num_rollouts: int,
     rollout_num_steps: int,
@@ -20,13 +20,19 @@ class Trainer:
     max_grad_norm: float,
     gamma: float,
     gae_lambda: float,
+    sticky_action_prob: float,
   ):
-    self._save_state = save_state
+    self._save_states = save_states
     self._num_envs = num_envs
     self._num_rollouts = num_rollouts
     self._rollout_num_steps = rollout_num_steps
 
-    self._envs = AsyncVectorMario(save_state, num_envs, video_freq)
+    self._envs = AsyncVectorMario(
+      save_states,
+      num_envs,
+      video_freq,
+      sticky_action_prob,
+    )
     model = ActorCriticNetwork(self._envs.single_action_space.n) # type: ignore
     self._agent = ActorCriticAgent(
       model,
@@ -83,10 +89,15 @@ class Trainer:
             f'Entropy: {loss_metrics['entropy']:.2f}\n'
           )
 
+        if (rollout + 1) % 1000 == 0:
+          save_file = str(DATA_DIR / f'{self._save_states[0]}_r{rollout+1}.keras')
+          print(f'Saving model to {save_file}')
+          self._agent.save_model(save_file)
+
       self._buffer.reset()
     self._envs.close()
 
     # Save the model.
-    save_file = str(DATA_DIR / f'{self._save_state}.keras')
+    save_file = str(DATA_DIR / f'{self._save_states[0]}.keras')
     print(f'Saving model to {save_file}')
     self._agent.save_model(save_file)
