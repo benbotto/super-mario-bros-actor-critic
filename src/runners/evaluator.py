@@ -10,7 +10,7 @@ class Evaluator:
     save_state: str,
     model_save_file: Path | str,
   ):
-    self._env = Mario(save_state, video_freq=1, stochastic=False)
+    self._env = Mario(save_state, video_freq=1)
     model = ActorCriticNetwork(self._env.action_space.n) # type: ignore
     self._agent = ActorCriticAgent(model)
 

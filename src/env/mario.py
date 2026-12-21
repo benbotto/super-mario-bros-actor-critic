@@ -30,7 +30,7 @@ class Mario(Wrapper):
     state: str,
     video_freq: int = 0,
     env_id: int = 0,
-    stochastic: bool = True,
+    sticky_action_prob: float = 0.0,
   ):
     # Load the custom Super Mario Bros. integration, which has a custom `done`
     # and `reward` specified in scenario.json/scenario.lua.
@@ -62,8 +62,8 @@ class Mario(Wrapper):
     # environment somewhat stochastic. That way, the agent learns behavior based
     # on the visual observations instead of just remembering a sequence of
     # button presses.
-    if stochastic:
-      env = StickyAction(env, repeat_action_probability=0.25)
+    if sticky_action_prob != 0:
+      env = StickyAction(env, repeat_action_probability=sticky_action_prob)
 
     # Using frame skip, the agent is locked to picking actions every
     # FRAME_SKIP_ENV frames, e.g. 0, 4, 8, etc. Firing a random number of no-op

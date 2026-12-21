@@ -7,6 +7,7 @@ from constants import (
   NUM_ENVS,
   NUM_ROLLOUTS,
   ROLLOUT_NUM_STEPS,
+  STICKY_ACTION_PROB,
   VALUE_FUNC_COEF,
   VIDEO_FREQ,
 )
@@ -98,6 +99,12 @@ def main():
     default=GAE_LAMBDA,
     help='General advantage estimation smoothing factor for bias-variance tradeoff (default: %(default)s).',
   )
+  train_parser.add_argument(
+    '--sticky-action-prob',
+    type=float,
+    default=STICKY_ACTION_PROB,
+    help='Probability of repeating the last action for stochasticity (default: %(default)s).',
+  )
 
   # 'evaluate' subcommand (only has common arguments).
   eval_parser = subparsers.add_parser(
@@ -148,6 +155,7 @@ def main():
       args.max_grad_norm,
       args.gamma,
       args.gae_lambda,
+      args.sticky_action_prob,
     )
     trainer.train()
   elif args.mode == 'evaluate':

@@ -66,3 +66,9 @@ ENT_BONUS_COEF = 0.01
 
 # Clips gradient norms (maximum allowed gradient).
 MAX_GRAD_NORM = 0.5
+
+# Probability of repeating the last action. This is intended to make the
+# environment stocastic and prevents the agent from memorizing a determinisitic
+# set of actions; however, it's not necessary when using curriculum learning
+# (multiple save states) because there's plenty of state variance.
+STICKY_ACTION_PROB = 0.25
