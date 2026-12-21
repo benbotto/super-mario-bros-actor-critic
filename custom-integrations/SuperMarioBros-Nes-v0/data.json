@@ -32,6 +32,10 @@
       "address": 1912,
       "type": "|i1"
     },
+    "sprite": {
+      "address": 1876,
+      "type": "|u1"
+    },
     "state": {
       "address": 14,
       "type": "|u1"
