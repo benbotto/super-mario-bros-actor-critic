@@ -18,6 +18,7 @@ class Trainer:
     end_learning_rate: float,
     vf_coef: float,
     ent_coef: float,
+    end_ent_coef: float,
     max_grad_norm: float,
     gamma: float,
     gae_lambda: float,
@@ -42,6 +43,7 @@ class Trainer:
       num_rollouts,
       vf_coef,
       ent_coef,
+      end_ent_coef,
       max_grad_norm,
     )
     self._buffer = RolloutBuffer(

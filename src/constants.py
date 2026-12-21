@@ -66,7 +66,10 @@ VALUE_FUNC_COEF = 0.5
 # probabilities toward entropy (i.e. flattens them) to encourage exploration
 # versus exploitation. This coefficient controls the strength; a higher value
 # causes more exploration.
-ENT_BONUS_COEF = 0.01
+ENT_BONUS_COEF = 0.03
+
+# ENT_BONUS_COEF decays to this value over NUM_ROLLOUTS updates.
+END_ENT_BONUS_COEF = 0.01
 
 # Clips gradient norms (maximum allowed gradient).
 MAX_GRAD_NORM = 0.5

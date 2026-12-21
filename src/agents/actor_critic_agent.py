@@ -1,4 +1,5 @@
 from constants import (
+  END_ENT_BONUS_COEF,
   END_LEARNING_RATE,
   ENT_BONUS_COEF,
   LEARNING_RATE,
@@ -34,11 +35,11 @@ class ActorCriticAgent:
     decay_steps: int = NUM_ROLLOUTS,
     vf_coef: float = VALUE_FUNC_COEF,
     ent_coef: float = ENT_BONUS_COEF,
+    end_ent_coef: float = END_ENT_BONUS_COEF,
     max_grad_norm: float = MAX_GRAD_NORM,
   ):
     self._model = model
     self._vf_coef = vf_coef
-    self._ent_coef = ent_coef
     self._max_grad_norm = max_grad_norm
 
     # For the Critic loss (see train_step).
@@ -47,14 +48,22 @@ class ActorCriticAgent:
     # Adam optimizer for applying gradients, with a learning rate decay.
     lr_schedule = PolynomialDecay(
       initial_learning_rate=learning_rate,
-      decay_steps=decay_steps,
       end_learning_rate=end_learning_rate,
+      decay_steps=decay_steps,
       power=1.0,
     )
 
     self._optimizer = Adam(
       learning_rate=lr_schedule, # type: ignore
       epsilon=1e-5,
+    )
+
+    # Entropy bonus coefficient decay schedule.
+    self._ent_coef_schedule = PolynomialDecay(
+      initial_learning_rate=ent_coef,
+      end_learning_rate=end_ent_coef,
+      decay_steps=decay_steps,
+      power=1.0,
     )
 
   """
@@ -153,6 +162,9 @@ class ActorCriticAgent:
 
     norm_adv = self._normalize_advantages(advantages, valid_mask, valid_count)
 
+    # Entropy bonus coefficient decays. Get the current coef.
+    ent_coef = self._ent_coef_schedule(self._optimizer.iterations)
+
     with tf.GradientTape() as tape:
       logits, values = self._model(obs, training=True)
 
@@ -172,7 +184,7 @@ class ActorCriticAgent:
       )
 
       total_loss = (
-        policy_loss + self._vf_coef * value_loss + self._ent_coef * entropy_loss
+        policy_loss + self._vf_coef * value_loss + ent_coef * entropy_loss
       )
 
     grads = tape.gradient(total_loss, self._model.trainable_variables)

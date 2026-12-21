@@ -1,4 +1,5 @@
 from constants import (
+  END_ENT_BONUS_COEF,
   END_LEARNING_RATE,
   ENT_BONUS_COEF,
   GAE_LAMBDA,
@@ -89,6 +90,12 @@ def main():
     help='Entropy bonus coefficent (default: %(default)s). Controls exploration.',
   )
   train_parser.add_argument(
+    '--end-ent-bonus-coef',
+    type=float,
+    default=END_ENT_BONUS_COEF,
+    help='End entropy bonus coefficent (default: %(default)s).',
+  )
+  train_parser.add_argument(
     '--max-grad-norm',
     type=float,
     default=MAX_GRAD_NORM,
@@ -145,6 +152,7 @@ def main():
       f'End learning rate: {args.end_learning_rate}\n' +
       f'Value function coefficient: {args.value_func_coef}\n' +
       f'Entropy bonus coefficient: {args.ent_bonus_coef}\n' +
+      f'End entropy bonus coefficient: {args.end_ent_bonus_coef}\n' +
       f'Max gradient norm: {args.max_grad_norm}\n' +
       f'Gamma: {args.gamma}\n' +
       f'GAE Lambda: {args.gae_lambda}\n'
@@ -161,6 +169,7 @@ def main():
       args.end_learning_rate,
       args.value_func_coef,
       args.ent_bonus_coef,
+      args.end_ent_bonus_coef,
       args.max_grad_norm,
       args.gamma,
       args.gae_lambda,
