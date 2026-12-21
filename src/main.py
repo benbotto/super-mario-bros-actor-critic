@@ -1,4 +1,5 @@
 from constants import (
+  END_LEARNING_RATE,
   ENT_BONUS_COEF,
   GAE_LAMBDA,
   GAMMA,
@@ -69,6 +70,12 @@ def main():
     help='Learning rate for the Adam optimizer (default: %(default)s)',
   )
   train_parser.add_argument(
+    '--end-learning-rate',
+    type=float,
+    default=END_LEARNING_RATE,
+    help='Final learning rate for the Adam optimizer (default: %(default)s)',
+  )
+  train_parser.add_argument(
     '--value-func-coef',
     type=float,
     default=VALUE_FUNC_COEF,
@@ -135,6 +142,7 @@ def main():
       f'Rollout steps: {args.rollout_num_steps}\n' +
       f'Video record frequency: {args.video_freq}\n' +
       f'Learning rate: {args.learning_rate}\n' +
+      f'End learning rate: {args.end_learning_rate}\n' +
       f'Value function coefficient: {args.value_func_coef}\n' +
       f'Entropy bonus coefficient: {args.ent_bonus_coef}\n' +
       f'Max gradient norm: {args.max_grad_norm}\n' +
@@ -150,6 +158,7 @@ def main():
       args.rollout_num_steps,
       args.video_freq,
       args.learning_rate,
+      args.end_learning_rate,
       args.value_func_coef,
       args.ent_bonus_coef,
       args.max_grad_norm,

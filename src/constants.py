@@ -48,8 +48,12 @@ GAE_LAMBDA = 0.95
 # transposition.
 OBS_SHAPE = (4, 84, 84)
 
-# Starting learning rate, which decays to 0 over NUM_ROLLOUTS updates.
+# Starting learning rate, which decays to END_LEARNING_RATE over NUM_ROLLOUTS
+# updates.
 LEARNING_RATE = 2.5e-4
+
+# End learning rate.
+END_LEARNING_RATE = 1E-4
 
 # Value function coefficient. Since the Actor and Critic share a common network
 # backbone, the Critic (value) loss can dominate the shared backbone's weight

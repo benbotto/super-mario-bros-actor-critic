@@ -15,6 +15,7 @@ class Trainer:
     rollout_num_steps: int,
     video_freq: int,
     learning_rate: float,
+    end_learning_rate: float,
     vf_coef: float,
     ent_coef: float,
     max_grad_norm: float,
@@ -37,6 +38,7 @@ class Trainer:
     self._agent = ActorCriticAgent(
       model,
       learning_rate,
+      end_learning_rate,
       num_rollouts,
       vf_coef,
       ent_coef,

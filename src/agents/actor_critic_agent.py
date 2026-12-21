@@ -1,4 +1,5 @@
 from constants import (
+  END_LEARNING_RATE,
   ENT_BONUS_COEF,
   LEARNING_RATE,
   MAX_GRAD_NORM,
@@ -29,6 +30,7 @@ class ActorCriticAgent:
   def __init__(self,
     model: Model,
     learning_rate: float = LEARNING_RATE,
+    end_learning_rate: float = END_LEARNING_RATE,
     decay_steps: int = NUM_ROLLOUTS,
     vf_coef: float = VALUE_FUNC_COEF,
     ent_coef: float = ENT_BONUS_COEF,
@@ -46,7 +48,7 @@ class ActorCriticAgent:
     lr_schedule = PolynomialDecay(
       initial_learning_rate=learning_rate,
       decay_steps=decay_steps,
-      end_learning_rate=0.0,
+      end_learning_rate=end_learning_rate,
       power=1.0,
     )
 
