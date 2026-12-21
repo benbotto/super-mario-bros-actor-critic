@@ -18,6 +18,7 @@ from gymnasium.wrappers import (
 from gymnasium import Wrapper
 from .mario_actions import MarioActions
 from .max_reward_logger import MaxRewardLogger
+from .noop_reset import NoopReset
 import stable_retro as retro
 
 """
@@ -63,6 +64,12 @@ class Mario(Wrapper):
     # button presses.
     if stochastic:
       env = StickyAction(env, repeat_action_probability=0.25)
+
+    # Using frame skip, the agent is locked to picking actions every
+    # FRAME_SKIP_ENV frames, e.g. 0, 4, 8, etc. Firing a random number of no-op
+    # actions alows the agents to learn from, e.g., 1, 5, 9, ... or 2, 6, 10,
+    # ... frames.
+    env = NoopReset(env, noop_max=FRAME_SKIP_SIZE - 1)
 
     # Skip 4 frames, and return the max observation (for flashing sprites).
     env = MaxAndSkipObservation(env, skip=FRAME_SKIP_SIZE)
