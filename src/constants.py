@@ -50,7 +50,7 @@ OBS_SHAPE = (4, 84, 84)
 
 # Starting learning rate, which decays to END_LEARNING_RATE over NUM_ROLLOUTS
 # updates.
-LEARNING_RATE = 2.5e-4
+LEARNING_RATE = 2.5E-4
 
 # End learning rate.
 END_LEARNING_RATE = 1E-4
