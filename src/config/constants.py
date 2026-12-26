@@ -2,9 +2,10 @@ from pathlib import Path
 
 # Helpful directories.
 SRC_DIR = Path(__file__).resolve().parent
-APP_DIR = SRC_DIR.parent
+APP_DIR = SRC_DIR.parent.parent
 DATA_DIR = APP_DIR / 'data'
 INT_DIR = APP_DIR / 'custom-integrations'
+ASSETS_DIR = APP_DIR / 'assets'
 
 # Env name.
 GAME = 'SuperMarioBros-Nes-v0'
