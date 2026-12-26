@@ -1,7 +1,7 @@
 import keras
 import numpy as np
 import tensorflow as tf
-from constants import OBS_SHAPE
+from config.constants import OBS_SHAPE
 from typing import Tuple
 from keras import layers, models, initializers
 

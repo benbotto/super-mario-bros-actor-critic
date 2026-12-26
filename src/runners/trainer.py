@@ -1,5 +1,5 @@
 from agents import ActorCriticAgent
-from constants import DATA_DIR, OBS_SHAPE
+from config.constants import DATA_DIR, OBS_SHAPE
 from env import AsyncVectorMario
 from models import ActorCriticNetwork
 from storage import RolloutBuffer

@@ -1,4 +1,4 @@
-from constants import (
+from config.constants import (
   DATA_DIR,
   FRAME_SKIP_SIZE,
   FRAME_STACK_SIZE,

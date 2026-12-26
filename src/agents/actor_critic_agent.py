@@ -1,4 +1,4 @@
-from constants import (
+from config.constants import (
   END_ENT_BONUS_COEF,
   END_LEARNING_RATE,
   ENT_BONUS_COEF,
