@@ -22,19 +22,22 @@ FRAME_STACK_SIZE = 4
 NUM_ENVS = 16
 
 # How many steps to run in each rollout (steps between training).
-ROLLOUT_NUM_STEPS = 32
+ROLLOUT_NUM_STEPS = 128
 
 # How many rollouts (updates) to run.
-NUM_ROLLOUTS = 14_000
+NUM_ROLLOUTS = 3000
 
-# Reward divisor, for normalizing rewards. Matches the death penalty.
-# (See scenario.lua.)
+# Reward divisor, for normalizing rewards. See scenario.lua. There's no hard and
+# fast rule for reward scaling, but, ideally, rewards should be in the range of
+# [-.1, .1] - [-1, 1] for typical step rewards (like running forward), and
+# sparse rewards like ending a level, dying, or clearing a large gap should be
+# in the range [-2, 5].
 REWARD_DIVISOR = 15.0
 
 # Usually denoted γ, the discount factor determines how much to favor future
 # rewards over immediate ones. A value of 0 makes the agent only consider
 # immediate rewards (myopic).
-GAMMA = 0.90
+GAMMA = 0.98
 
 # gae_lambda (λ) is a smoothing hyperparameter between 0 and 1 used in
 # Generalized Advantage Estimation (GAE) to control the bias-variance trade-off
@@ -44,7 +47,7 @@ GAE_LAMBDA = 0.95
 
 # Shape of an observation from GrayscaleObservation->ResizeObservation->
 # FrameStackObservation. Note that Tensorflow's Conv2D layer expects this to be
-# transposed, and the ActorCritic model usesa Permute layer for the
+# transposed, and the ActorCritic model uses a Permute layer for the
 # transposition.
 OBS_SHAPE = (4, 84, 84)
 
@@ -57,7 +60,7 @@ END_LEARNING_RATE = 1E-4
 
 # Value function coefficient. Since the Actor and Critic share a common network
 # backbone, the Critic (value) loss can dominate the shared backbone's weight
-# updates, especially early on when there are large swings in returns. This
+# updates, especially early on when there are large swings in Returns (G). This
 # is multiplied by the value_loss to balance how much the Critic's loss updates
 # the shared network.
 VALUE_FUNC_COEF = 0.5
@@ -66,10 +69,10 @@ VALUE_FUNC_COEF = 0.5
 # probabilities toward entropy (i.e. flattens them) to encourage exploration
 # versus exploitation. This coefficient controls the strength; a higher value
 # causes more exploration.
-ENT_BONUS_COEF = 0.03
+ENT_BONUS_COEF = 0.025
 
 # ENT_BONUS_COEF decays to this value over NUM_ROLLOUTS updates.
-END_ENT_BONUS_COEF = 0.01
+END_ENT_BONUS_COEF = 0.005
 
 # Clips gradient norms (maximum allowed gradient).
 MAX_GRAD_NORM = 0.5
@@ -77,5 +80,7 @@ MAX_GRAD_NORM = 0.5
 # Probability of repeating the last action. This is intended to make the
 # environment stocastic and prevents the agent from memorizing a determinisitic
 # set of actions; however, it's not necessary when using curriculum learning
-# (multiple save states) because there's plenty of state variance.
-STICKY_ACTION_PROB = 0.25
+# (multiple save states) because there's plenty of state variance. It can also
+# make it difficult for the agent to learn full jumps, since any action that
+# releases A stops the jump short.
+STICKY_ACTION_PROB = 0.0
