@@ -23,7 +23,8 @@ RUN pip install --upgrade \
   opencv-python-headless==5.1.0.95 \
   watchfiles==1.3.0 \
   moviepy==2.2.1 \
-  pytest==9.2.0
+  pytest==9.2.0 \
+  matplotlib==3.11.2
 
 ENTRYPOINT [ "python" ]
 CMD [ "src/main.py", "train" ]
