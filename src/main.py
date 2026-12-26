@@ -177,7 +177,7 @@ def main():
     )
     trainer.train()
   elif args.mode == 'evaluate':
-    print('\nStarting evaluation')
+    print('\nStarting evaluation.')
     print(
       f'Save state: {args.save_state}\n' +
       f'Model save file: {args.model_save_file}\n'
