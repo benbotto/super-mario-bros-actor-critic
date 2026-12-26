@@ -14,14 +14,22 @@ class AsyncVectorMario(AsyncVectorEnv):
     video_freq: int,
     sticky_action_prob: float,
   ):
-    super().__init__([
-      self._make_mario_env(
-        states[i % len(states)],
-        i,
-        video_freq,
-        sticky_action_prob,
-      ) for i in range(num_envs)
-    ])
+    unique_states = set()
+    producers = []
+
+    for i in range(num_envs):
+      state = states[i % len(states)]
+
+      # Only the first environment for each unique state records videos.
+      if video_freq and not state in unique_states:
+        unique_states.add(state)
+        vf = video_freq
+      else:
+        vf = 0
+
+      producers.append(self._make_mario_env(state, i, vf, sticky_action_prob))
+
+    super().__init__(producers)
 
   """
   Returns a producer function that, when called, makes an environment wrapped
@@ -35,10 +43,8 @@ class AsyncVectorMario(AsyncVectorEnv):
     sticky_action_prob: float,
   ) -> Callable[[], Env]:
     def produce_env() -> Env:
-      # Only the first environment records videos.
-      vf = video_freq if env_id == 0 else 0
       print(f'Creating env {env_id} with state state {state}.')
 
-      return Mario(state, vf, env_id, sticky_action_prob)
+      return Mario(state, video_freq, env_id, sticky_action_prob)
 
     return produce_env
