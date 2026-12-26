@@ -17,7 +17,6 @@ class Minibatch(TypedDict):
   returns: FloatVector
   valid_mask: FloatVector
 
-
 class RolloutBuffer:
   def __init__(
     self,
