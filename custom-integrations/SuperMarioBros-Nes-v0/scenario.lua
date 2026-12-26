@@ -76,19 +76,6 @@ function reward()
     return 0
   end
 
-  -- Horizontal progress reward. Over 300 ignored for pipe warps. When Mario
-  -- jumps, the progress reward stops until he lands, and it's capped. No
-  -- reward when x velocity is 0 (on a left-right lift).
-  local progress_reward = 0
-  local dx = curr_x - max_x
-  local is_grounded = data.vertical_screen_pos == 1 and data.float == 0
-  if is_grounded and dx > 0 and data.x_vel > 0 then
-    if dx < 300 then
-      progress_reward = math.min(dx, 50.0)
-    end
-    max_x = curr_x
-  end
-
   -- Coin reward: coin delta * 5 (handles 100-coin wraparound).
   local coin_reward = 0
   local d_coins = data.coins - prev_coins
@@ -101,12 +88,28 @@ function reward()
 
   -- Score reward for killing enemies. Bricks give 50 points, and they're
   -- ignored. Enemies give 100, 200, 300, ...
-  local score_reward = 0
   local d_score = curr_score - prev_score
   local gained_powerup = curr_powerup > prev_powerup
   local stomped_enemy = d_score >= 100 and d_coins == 0 and not gained_powerup
+  local score_reward = 0
   if stomped_enemy then
-    score_reward = 25.0
+    score_reward = 15.0
+  end
+
+  -- Horizontal progress reward.
+  -- Over 300 ignored for pipe warps.
+  -- When Mario jumps, this reward is escrowed until he lands on the ground or
+  -- on an enemy.
+  -- Max distance is about 242px, hence the scaling.
+  -- No reward when x velocity is 0 (standing still on a left-right lift).
+  local progress_reward = 0
+  local dx = curr_x - max_x
+  local is_grounded = data.vertical_screen_pos == 1 and data.float == 0
+  if (is_grounded or stomped_enemy) and dx > 0 and data.x_vel > 0 then
+    if dx < 300 then
+      progress_reward = dx / 4.0
+    end
+    max_x = curr_x
   end
 
   -- Time penalty every frame.
