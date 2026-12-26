@@ -9,13 +9,13 @@ from constants import (
 from gymnasium.wrappers import (
   FrameStackObservation,
   GrayscaleObservation,
-  MaxAndSkipObservation,
   RecordVideo,
   ResizeObservation,
   StickyAction,
   TransformReward,
 )
 from gymnasium import Wrapper
+from .frame_skip import FrameSkip
 from .mario_actions import MarioActions
 from .max_reward_logger import MaxRewardLogger
 from .noop_reset import NoopReset
@@ -71,8 +71,9 @@ class Mario(Wrapper):
     # ... frames.
     env = NoopReset(env, noop_max=FRAME_SKIP_SIZE - 1)
 
-    # Skip 4 frames, and return the max observation (for flashing sprites).
-    env = MaxAndSkipObservation(env, skip=FRAME_SKIP_SIZE)
+    # Skip 4 frames. (No flashing sprites in Mario, so MaxAndSkipObservation
+    # isn't needed.)
+    env = FrameSkip(env, skip=FRAME_SKIP_SIZE)
 
     # Preprocess the image: gray then shrink.
     env = GrayscaleObservation(env)
