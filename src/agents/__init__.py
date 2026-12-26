@@ -1,3 +1,3 @@
-from .actor_critic_agent import ActorCriticAgent
+from .ppo_agent import PPOAgent
 
-__all__ = ['ActorCriticAgent']
+__all__ = ['PPOAgent']

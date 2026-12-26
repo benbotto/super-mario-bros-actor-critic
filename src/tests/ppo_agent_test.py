@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 import tensorflow as tf
-from agents import ActorCriticAgent
+from agents import PPOAgent
 from keras import models
 from keras.layers import Dense, Flatten, Input, Permute, Rescaling
 from storage import Minibatch
@@ -19,9 +19,9 @@ def build_tiny_model(num_actions=7) -> models.Model:
   return models.Model(inputs=inputs, outputs=[logits, values])
 
 @pytest.fixture
-def agent() -> ActorCriticAgent:
+def agent() -> PPOAgent:
   model = build_tiny_model(num_actions=7)
-  return ActorCriticAgent(
+  return PPOAgent(
     model,
     learning_rate=1e-3,
     decay_steps=1000,
@@ -31,7 +31,7 @@ def agent() -> ActorCriticAgent:
     max_grad_norm=0.5,
   )
 
-def test_act_returns_expected_shapes_and_dtypes(agent: ActorCriticAgent):
+def test_act_returns_expected_shapes_and_dtypes(agent: PPOAgent):
   batch_size = 3
   obs = np.random.randint(0, 256, size=(batch_size, 4, 84, 84), dtype=np.uint8)
   actions, log_probs, values = agent.act(obs)
@@ -63,7 +63,7 @@ Verifies dynamic batch dimension (None) works for batch size 1. (Retracing
 happens when a tf.function is created in a loop, as it would be if _act_tf were
 a function inside of _act.)
 """
-def test_act_handles_single_eval_env_without_retracing_error(agent: ActorCriticAgent):
+def test_act_handles_single_eval_env_without_retracing_error(agent: PPOAgent):
   obs = np.zeros((1, 4, 84, 84), dtype=np.uint8)
   actions, log_probs, values = agent.act(obs)
 
@@ -71,7 +71,7 @@ def test_act_handles_single_eval_env_without_retracing_error(agent: ActorCriticA
   assert log_probs.shape == (1,)
   assert values.shape == (1,)
 
-def test_train_step_updates_weights_and_returns_finite_metrics(agent: ActorCriticAgent):
+def test_train_step_updates_weights_and_returns_finite_metrics(agent: PPOAgent):
   batch_size = 16
   obs = np.random.randint(
     0, 256, size=(batch_size, 4, 84, 84), dtype=np.uint8
@@ -105,7 +105,7 @@ def test_train_step_updates_weights_and_returns_finite_metrics(agent: ActorCriti
 Ensures dummy reset batches with all-zero masks do not update weights. (See the
 tf.maximum in _train_step_tf, and the valid_mask masking operations.)
 """
-def test_train_step_zero_valid_mask_produces_zero_gradient(agent: ActorCriticAgent):
+def test_train_step_zero_valid_mask_produces_zero_gradient(agent: PPOAgent):
   batch_size = 8
   batch: Minibatch = {
     'obs': np.random.randint(
@@ -134,7 +134,7 @@ def test_train_step_zero_valid_mask_produces_zero_gradient(agent: ActorCriticAge
 Verifies tf.math.maximum(adv_std, 1e-8) prevents NaNs when std is 0. (See the
 adv_var calculation.)
 """
-def test_train_step_identical_advantages_avoids_nan(agent: ActorCriticAgent):
+def test_train_step_identical_advantages_avoids_nan(agent: PPOAgent):
   batch_size = 8
   batch: Minibatch = {
     'obs': np.ones((batch_size, 4, 84, 84), dtype=np.uint8),

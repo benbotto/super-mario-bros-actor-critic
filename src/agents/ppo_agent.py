@@ -28,7 +28,7 @@ class TrainMetrics(TypedDict):
   value_loss: float
   entropy: float
 
-class ActorCriticAgent:
+class PPOAgent:
   def __init__(
     self,
     model: Model,

@@ -1,4 +1,4 @@
-from agents import ActorCriticAgent
+from agents import PPOAgent
 from env import Mario
 from models import ActorCriticNetwork
 from pathlib import Path
@@ -12,7 +12,7 @@ class Evaluator:
   ):
     self._env = Mario(save_state, video_freq=1)
     model = ActorCriticNetwork(self._env.action_space.n) # type: ignore
-    self._agent = ActorCriticAgent(model)
+    self._agent = PPOAgent(model)
 
     self._agent.load_model(str(model_save_file))
 

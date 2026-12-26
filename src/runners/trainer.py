@@ -1,4 +1,4 @@
-from agents import ActorCriticAgent
+from agents import PPOAgent
 from config.constants import DATA_DIR, OBS_SHAPE
 from env import AsyncVectorMario
 from models import ActorCriticNetwork
@@ -47,7 +47,7 @@ class Trainer:
       sticky_action_prob,
     )
     model = ActorCriticNetwork(self._envs.single_action_space.n) # type: ignore
-    self._agent = ActorCriticAgent(
+    self._agent = PPOAgent(
       model,
       learning_rate,
       end_learning_rate,
