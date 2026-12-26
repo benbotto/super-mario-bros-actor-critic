@@ -1,8 +1,8 @@
-import gymnasium as gym
+from gymnasium import Env, Wrapper
 import numpy as np
 
-class NoopReset(gym.Wrapper):
-  def __init__(self, env: gym.Env, noop_max: int = 3):
+class NoopReset(Wrapper):
+  def __init__(self, env: Env, noop_max: int = 3):
     super().__init__(env)
     self._noop_max = noop_max
     self._noop_action = np.zeros(
