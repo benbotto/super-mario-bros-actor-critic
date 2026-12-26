@@ -27,27 +27,35 @@ def agent() -> ActorCriticAgent:
     decay_steps=1000,
     vf_coef=0.5,
     ent_coef=0.01,
+    clip_range=0.2,
     max_grad_norm=0.5,
   )
 
 def test_act_returns_expected_shapes_and_dtypes(agent: ActorCriticAgent):
   batch_size = 3
   obs = np.random.randint(0, 256, size=(batch_size, 4, 84, 84), dtype=np.uint8)
-  actions, values = agent.act(obs)
+  actions, log_probs, values = agent.act(obs)
 
   # act converts the Tensors to numpy arrays for use with RolloutBuffer.
   assert isinstance(actions, np.ndarray)
+  assert isinstance(log_probs, np.ndarray)
   assert isinstance(values, np.ndarray)
 
-  # One action/value per batch.
+  # One action/log_prob/value per batch.
   assert actions.shape == (batch_size,)
+  assert log_probs.shape == (batch_size,)
   assert values.shape == (batch_size,)
 
   # Expected datatypes in RolloutBuffer.
   assert actions.dtype == np.int32
+  assert log_probs.dtype == np.float32
   assert values.dtype == np.float32
 
-  # All actions in the range [0, 7].
+  # Log probabilities must be <= 0.0 and finite.
+  assert np.all(np.isfinite(log_probs))
+  assert np.all(log_probs <= 0.0)
+
+  # All actions in the range.
   assert np.all((actions >= 0) & (actions < 7))
 
 """
@@ -57,18 +65,22 @@ a function inside of _act.)
 """
 def test_act_handles_single_eval_env_without_retracing_error(agent: ActorCriticAgent):
   obs = np.zeros((1, 4, 84, 84), dtype=np.uint8)
-  actions, values = agent.act(obs)
+  actions, log_probs, values = agent.act(obs)
 
   assert actions.shape == (1,)
+  assert log_probs.shape == (1,)
   assert values.shape == (1,)
 
 def test_train_step_updates_weights_and_returns_finite_metrics(agent: ActorCriticAgent):
   batch_size = 16
+  obs = np.random.randint(
+    0, 256, size=(batch_size, 4, 84, 84), dtype=np.uint8
+  )
+  actions, log_probs, _ = agent.act(obs)
   batch: Minibatch = {
-    'obs': np.random.randint(
-      0, 256, size=(batch_size, 4, 84, 84), dtype=np.uint8
-    ),
-    'actions': np.random.randint(0, 7, size=(batch_size,), dtype=np.int32),
+    'obs': obs,
+    'actions': actions,
+    'log_probs': log_probs,
     'advantages': np.linspace(-1.0, 1.0, batch_size, dtype=np.float32),
     'returns': np.linspace(0.0, 5.0, batch_size, dtype=np.float32),
     'valid_mask': np.ones((batch_size,), dtype=np.float32),
@@ -100,6 +112,7 @@ def test_train_step_zero_valid_mask_produces_zero_gradient(agent: ActorCriticAge
       0, 256, size=(batch_size, 4, 84, 84), dtype=np.uint8
     ),
     'actions': np.zeros((batch_size,), dtype=np.int32),
+    'log_probs': np.full((batch_size,), -1.94591, dtype=np.float32),
     'advantages': np.full((batch_size,), 10.0, dtype=np.float32),
     'returns': np.full((batch_size,), 50.0, dtype=np.float32),
     'valid_mask': np.zeros((batch_size,), dtype=np.float32),
@@ -126,6 +139,7 @@ def test_train_step_identical_advantages_avoids_nan(agent: ActorCriticAgent):
   batch: Minibatch = {
     'obs': np.ones((batch_size, 4, 84, 84), dtype=np.uint8),
     'actions': np.ones((batch_size,), dtype=np.int32),
+    'log_probs': np.full((batch_size,), -1.94591, dtype=np.float32),
     'advantages': np.full((batch_size,), 3.5, dtype=np.float32),
     'returns': np.full((batch_size,), 2.0, dtype=np.float32),
     'valid_mask': np.ones((batch_size,), dtype=np.float32),
@@ -159,25 +173,29 @@ def test_normalize_advantages_zero_std_returns_zeros(agent):
   np.testing.assert_allclose(norm_adv.numpy(), [0.0, 0.0, 0.0], atol=1e-7)
 
 """
-Verifies _compute_policy_loss against hand math and masking.
+Verifies PPO clipped surrogate _compute_policy_loss against hand math and
+masking (covering both unclipped and clipped ratio branches).
 """
 def test_compute_policy_loss_matches_hand_math(agent):
   logits = tf.constant([[1.0, 0.0], [0.0, 2.0], [1.0, 2.0]], dtype=tf.float32)
   actions = tf.constant([0, 1, 0], dtype=tf.int32)
-  norm_adv = tf.constant([1.0, -1.0, 99.0], dtype=tf.float32)
+  # Row 0: new_log_prob = -0.31326169, old_log_prob = -0.31326169 -> ratio = 1.0 (unclipped)
+  # Row 1: new_log_prob = -0.12692801, old_log_prob = -0.82007519 -> ratio = 2.0 (clipped to 1.2)
+  # Row 2: masked out
+  old_log_probs = tf.constant([-0.31326169, -0.82007519, -0.5], dtype=tf.float32)
+  norm_adv = tf.constant([1.0, 1.0, 99.0], dtype=tf.float32)
   valid_mask = tf.constant([1.0, 1.0, 0.0], dtype=tf.float32)
   valid_count = tf.constant(2.0, dtype=tf.float32)
 
   loss = agent._compute_policy_loss(
-    logits, actions, norm_adv, valid_mask, valid_count
+    logits, actions, old_log_probs, norm_adv, valid_mask, valid_count
   )
 
-  # Hand math (row 2 is masked out):
-  # log_prob(action=0 | logits=[1.0, 0.0]) = -log(1 + e^-1) = -0.31326169
-  # log_prob(action=1 | logits=[0.0, 2.0]) = -log(1 + e^-2) = -0.12692801
-  # policy_loss = -((-0.31326169 * 1.0) + (-0.12692801 * -1.0)) / 2.0
-  #             = 0.09316684
-  assert float(loss) == pytest.approx(0.09316684, rel=1e-5)
+  # Hand math (clip_range = 0.2, row 2 is masked out):
+  # Row 0: min(1.0 * 1.0, clip(1.0, 0.8, 1.2) * 1.0) = 1.0
+  # Row 1: min(2.0 * 1.0, clip(2.0, 0.8, 1.2) * 1.0) = 1.2
+  # policy_loss = -(1.0 + 1.2) / 2.0 = -1.1
+  assert float(loss) == pytest.approx(-1.1, rel=1e-5)
 
 """
 Tests Huber value loss (delta=1.0) and masking without a model.

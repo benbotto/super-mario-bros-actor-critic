@@ -1,4 +1,5 @@
 from config.constants import (
+  CLIP_RANGE,
   END_ENT_BONUS_COEF,
   END_LEARNING_RATE,
   ENT_BONUS_COEF,
@@ -13,7 +14,7 @@ from keras.optimizers.schedules import PolynomialDecay
 from keras.optimizers import Adam
 from numpy.typing import NDArray
 from storage import Minibatch
-from typing import Tuple, TypedDict
+from typing import TypedDict
 import numpy as np
 import tensorflow as tf
 
@@ -28,7 +29,8 @@ class TrainMetrics(TypedDict):
   entropy: float
 
 class ActorCriticAgent:
-  def __init__(self,
+  def __init__(
+    self,
     model: Model,
     learning_rate: float = LEARNING_RATE,
     end_learning_rate: float = END_LEARNING_RATE,
@@ -36,10 +38,12 @@ class ActorCriticAgent:
     vf_coef: float = VALUE_FUNC_COEF,
     ent_coef: float = ENT_BONUS_COEF,
     end_ent_coef: float = END_ENT_BONUS_COEF,
+    clip_range: float = CLIP_RANGE,
     max_grad_norm: float = MAX_GRAD_NORM,
   ):
     self._model = model
     self._vf_coef = vf_coef
+    self._clip_range = clip_range
     self._max_grad_norm = max_grad_norm
 
     # For the Critic loss (see train_step).
@@ -68,21 +72,21 @@ class ActorCriticAgent:
 
   """
   Takes (n_envs, 4, 84, 84) uint8 obs and returns NumPy arrays for the
-  rollout buffer: action logits from the Actor, and Value estimates from the
-  Critic.
+  rollout buffer: sampled actions, log probabilities of those actions under the
+  current policy, and Value estimates from the Critic.
   """
   def act(
     self,
     observations: ObsBatch,
-  ) -> Tuple[IntVector, FloatVector]:
-    actions, values = self._act_tf(tf.convert_to_tensor(observations))
+  ) -> tuple[IntVector, FloatVector, FloatVector]:
+    actions, log_probs, values = self._act_tf(tf.convert_to_tensor(observations))
 
-    return actions.numpy(), values.numpy()
+    return actions.numpy(), log_probs.numpy(), values.numpy()
 
   """
   Splitting act_tf (compiled graph) from act avoids Python overhead on every
   environment step while still returning standard NumPy arrays ready for
-  envs.step(actions) and buffer.add(...).
+  envs.step(actions) and RolloutBuffer.add(...).
   """
   @tf.function(
     input_signature=[tf.TensorSpec(shape=[None, 4, 84, 84], dtype=tf.uint8)],
@@ -90,7 +94,7 @@ class ActorCriticAgent:
   def _act_tf(
     self,
     observations: tf.Tensor,
-  ) -> Tuple[tf.Tensor, tf.Tensor]:
+  ) -> tuple[tf.Tensor, tf.Tensor, tf.Tensor]:
     # Forward pass through the ActorCriticNetwork.
     # action_logits shape: (n_envs, num_actions); values shape: (n_envs, 1).
     action_logits, values = self._model(observations)
@@ -99,7 +103,21 @@ class ActorCriticAgent:
     actions = tf.random.categorical(action_logits, num_samples=1, dtype=tf.int32)
     actions = tf.squeeze(actions, axis=-1)
 
-    return actions, tf.squeeze(values, axis=-1)
+    # Log probability ln[π_old(a_t | s_t)] for PPO probability ratio
+    # calculation.
+    #
+    # - Softmax turns logits into probabilities;
+    # - Cross-entropy computes negative log-probability;
+    # - Negating cancels the minus sign.
+    #
+    # Softmax first and then log can underflow to ln(0) = -inf when logits
+    # are very negative. sparse_softmax_cross_entropy_with_logits uses the
+    # log-sum-exp trick internally to stay numerically stable.
+    log_probs = -tf.nn.sparse_softmax_cross_entropy_with_logits(
+      labels=actions, logits=action_logits
+    )
+
+    return actions, log_probs, tf.squeeze(values, axis=-1)
 
   """
   Picks an action deterministically using argmax.
@@ -124,6 +142,7 @@ class ActorCriticAgent:
     p_loss, v_loss, ent = self._train_step_tf(
       tf.convert_to_tensor(batch['obs']),
       tf.convert_to_tensor(batch['actions']),
+      tf.convert_to_tensor(batch['log_probs']),
       tf.convert_to_tensor(batch['advantages']),
       tf.convert_to_tensor(batch['returns']),
       tf.convert_to_tensor(batch['valid_mask']),
@@ -146,12 +165,14 @@ class ActorCriticAgent:
       tf.TensorSpec(shape=[None], dtype=tf.float32),
       tf.TensorSpec(shape=[None], dtype=tf.float32),
       tf.TensorSpec(shape=[None], dtype=tf.float32),
+      tf.TensorSpec(shape=[None], dtype=tf.float32),
     ]
   )
   def _train_step_tf(
     self,
     obs: tf.Tensor,
     actions: tf.Tensor,
+    old_log_probs: tf.Tensor,
     advantages: tf.Tensor,
     returns: tf.Tensor,
     valid_mask: tf.Tensor,
@@ -168,9 +189,9 @@ class ActorCriticAgent:
     with tf.GradientTape() as tape:
       logits, values = self._model(obs, training=True)
 
-      # Actor policy gradient loss.
+      # Actor PPO clipped surrogate loss.
       policy_loss = self._compute_policy_loss(
-        logits, actions, norm_adv, valid_mask, valid_count
+        logits, actions, old_log_probs, norm_adv, valid_mask, valid_count
       )
 
       # Critic loss.
@@ -220,58 +241,43 @@ class ActorCriticAgent:
     )
 
   """
-  The Actor (policy) loss is the log of the action probabilities multiplied by
-  the advantange, summed, with 0 gradients on resets (see valid_mask in
-  RolloutBuffer.add):
+  The Actor (policy) loss uses PPO's clipped surrogate objective with 0
+  gradients on resets (see valid_mask in RolloutBuffer.add):
 
-  L_actor = -1/N * Σ(log[π(a_t|s_t)] * standardize(A(t))
+  r_t(θ) = π_θ(a_t|s_t) / π_old(a_t|s_t) = exp(ln[π_θ(a_t|s_t)] - ln[π_old(a_t|s_t)])
+  L_CLIP = -1/N * Σ min(r_t(θ) * Â_t, clip(r_t(θ), 1 - ε, 1 + ε) * Â_t)
 
-  It's negated for gradient descent (-ln(x) has a negative gradient).
-
-  When the advantage A(s, a) is near 0, meaning that the value predictions are
-  accurate, the policy doesn't change much. Conversely, if A is large, the
-  probability predictions that are near 0 have a steep gradient, and those near
-  1 have a relatively gradual gradient.
-
-  More detail can be found in this lenghty lecture (the timestamp shows the
-  formula): https://www.youtube.com/watch?v=EKqxumCuAAY&t=3743s
-
-  In lay terms: If a value prediction for a state s is too high, a bad action
-  was likely chosen. E.g. the Critic predicted a normalized return value (v) of
-  0.75, but the actual normalized return (g) was 0.05: the advantage (a) is
-  negative (-0.7). Subsequently, all of the action probabilities for π(s) will
-  be increased, and those nearest 0 will be increased the most because they will
-  have the steepest gradients. Next time state s is encountered, the Actor will
-  be more likely to propose a different action.
-
-  Conversely, if a value prediction is too low, the return was higher than
-  expected: the policy was better than expected, and the advantage is positive.
-  All action probabilities will be reduced, but those nearest 0 will be reduced
-  the most. Next time state s comes along, the Actor will be even more likely to
-  pick the same action.
+  Clipping prevents destructively large policy updates when reusing the same
+  rollout batch across multiple epochs and minibatches.
   """
   def _compute_policy_loss(
     self,
     logits: tf.Tensor,
     actions: tf.Tensor,
+    old_log_probs: tf.Tensor,
     norm_adv: tf.Tensor,
     valid_mask: tf.Tensor,
     valid_count: tf.Tensor,
   ) -> tf.Tensor:
-    # - Softmax turns logits into probabilities;
-    # - Cross-entropy computes negative log-probability;
-    # - Negating cancels the minus sign.
-    #
-    # Softmax first and then log can underflow to ln(0) = -inf when logits
-    # are very negative. sparse_softmax_cross_entropy_with_logits uses the
-    # log-sum-exp trick internally to stay numerically stable.
+    # See the note in _act_tf.
     dist_log_probs = -tf.nn.sparse_softmax_cross_entropy_with_logits(
       labels=actions, logits=logits
     )
 
-    return (
-      -tf.reduce_sum(dist_log_probs * norm_adv * valid_mask) / valid_count
+    # Probability ratio r_t(θ) = π_θ(a_t | s_t) / π_old(a_t | s_t)
+    # by the quotient rule: ln(x/y) = ln(x) - ln(y) and e^(ln[x/y]) = x/y.
+    ratio = tf.exp(dist_log_probs - old_log_probs)
+
+    unclipped_surrogate = ratio * norm_adv
+    clipped_surrogate = (
+      tf.clip_by_value(
+        ratio, 1.0 - self._clip_range, 1.0 + self._clip_range
+      )
+      * norm_adv
     )
+    surrogate = tf.minimum(unclipped_surrogate, clipped_surrogate)
+
+    return -tf.reduce_sum(surrogate * valid_mask) / valid_count
 
   """
   The Critic (value) loss uses Huber loss. It's also masked so that the
@@ -291,7 +297,7 @@ class ActorCriticAgent:
     return tf.reduce_sum(elementwise_huber * valid_mask) / valid_count # type: ignore
 
   """
-  Entrypy is a measure of the unpredictability or randomness of a probability
+  Entropy is a measure of the unpredictability or randomness of a probability
   distribution. For a discrete policy π(a|s) at a given state s, the entropy H
   is:
 
