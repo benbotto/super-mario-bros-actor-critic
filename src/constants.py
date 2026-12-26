@@ -84,3 +84,8 @@ MAX_GRAD_NORM = 0.5
 # make it difficult for the agent to learn full jumps, since any action that
 # releases A stops the jump short.
 STICKY_ACTION_PROB = 0.0
+
+# For clipped surrogates. This is epsilonn (ε) in the PPO clipped policy loss
+# formula. It's used to clip the Probability Ratio (r_t(θ)) to the range
+# [1 - ε, 1 + ε].
+CLIP_RANGE = 0.2
