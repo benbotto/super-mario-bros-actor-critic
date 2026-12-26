@@ -24,9 +24,25 @@
       "address": 1882,
       "type": "|i1"
     },
-    "score": {
-      "address": 2013,
-      "type": ">n6"
+    "score_10": {
+      "address": 2018,
+      "type": "|u1"
+    },
+    "score_100": {
+      "address": 2017,
+      "type": "|u1"
+    },
+    "score_100k": {
+      "address": 2014,
+      "type": "|u1"
+    },
+    "score_10k": {
+      "address": 2015,
+      "type": "|u1"
+    },
+    "score_1k": {
+      "address": 2016,
+      "type": "|u1"
     },
     "scrolling": {
       "address": 1912,
@@ -60,13 +76,25 @@
       "address": 1887,
       "type": "|u1"
     },
+    "x_vel": {
+      "address": 87,
+      "type": "|u1"
+    },
     "xscrollHi": {
-      "address": 1818,
+      "address": 109,
       "type": "|u1"
     },
     "xscrollLo": {
-      "address": 1820,
+      "address": 134,
       "type": "|u1"
+    },
+    "y_pos": {
+      "address": 206,
+      "type": "|u1"
+    },
+    "y_vel": {
+      "address": 159,
+      "type": "|i1"
     }
   }
 }
