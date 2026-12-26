@@ -10,36 +10,42 @@ def small_obs():
   return np.ones((n_envs, 2, 2, 4), dtype=np.uint8)
 
 def test_add_increments_pos_and_overflow_raises(small_obs):
-  buffer = RolloutBuffer(n_steps=2, n_envs=n_envs, obs_shape=(2, 2, 4))
+  buffer = RolloutBuffer(
+    n_steps=2, n_envs=n_envs, obs_shape=(2, 2, 4), gamma=0.98, gae_lambda=0.95
+  )
   actions = np.zeros(n_envs, dtype=np.int32)
+  log_probs = np.full(n_envs, -0.5, dtype=np.float32)
   rewards = np.ones(n_envs, dtype=np.float64)
   dones = np.zeros(n_envs, dtype=bool)
   autoreset = np.zeros(n_envs, dtype=bool)
   values = np.zeros(n_envs, dtype=np.float32)
 
-  buffer.add(small_obs, actions, rewards, dones, autoreset, values)
+  buffer.add(small_obs, actions, log_probs, rewards, dones, autoreset, values)
   assert buffer._pos == 1
 
-  buffer.add(small_obs, actions, rewards, dones, autoreset, values)
+  buffer.add(small_obs, actions, log_probs, rewards, dones, autoreset, values)
   assert buffer._pos == 2
 
   # Fixed-size numpy arrays are used, and if _pos is out of bounds, numpy raises
   # an IndexError.
   with pytest.raises(IndexError):
-    buffer.add(small_obs, actions, rewards, dones, autoreset, values)
+    buffer.add(small_obs, actions, log_probs, rewards, dones, autoreset, values)
 
   buffer.reset()
   assert buffer._pos == 0
 
 def test_autoreset_sets_valid_mask_to_zero(small_obs):
-  buffer = RolloutBuffer(n_steps=2, n_envs=2, obs_shape=(2, 2, 4))
+  buffer = RolloutBuffer(
+    n_steps=2, n_envs=2, obs_shape=(2, 2, 4), gamma=0.98, gae_lambda=0.95
+  )
   actions = np.zeros(n_envs, dtype=np.int32)
+  log_probs = np.full(n_envs, -0.5, dtype=np.float32)
   rewards = np.array([1.0, 2.0], dtype=np.float64)
   dones = np.array([True, False], dtype=bool)
   autoreset = np.array([False, True], dtype=bool)
   values = np.zeros(n_envs, dtype=np.float32)
 
-  buffer.add(small_obs, actions, rewards, dones, autoreset, values)
+  buffer.add(small_obs, actions, log_probs, rewards, dones, autoreset, values)
 
   np.testing.assert_array_equal(
     buffer._valid_masks[0], np.array([1.0, 0.0], dtype=np.float32)
@@ -54,17 +60,18 @@ def test_gae_computation_without_terminals():
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
+  log_probs = np.array([-0.5], dtype=np.float32)
   dones = np.array([False], dtype=bool)
   autoreset = np.array([False], dtype=bool)
 
   # Step 0: r0 = 1.0, v0 = 0.5
   buffer.add(
-    obs, actions, np.array([1.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([1.0], dtype=np.float64),
     dones, autoreset, np.array([0.5], dtype=np.float32)
   )
   # Step 1: r1 = 2.0, v1 = 1.0
   buffer.add(
-    obs, actions, np.array([2.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([2.0], dtype=np.float64),
     dones, autoreset, np.array([1.0], dtype=np.float32)
   )
 
@@ -90,16 +97,17 @@ def test_reward_summing_with_no_discounts():
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
+  log_probs = np.array([-0.5], dtype=np.float32)
   autoreset = np.array([False], dtype=bool)
 
   # Step 0: r0 = 1.0, v0 = 0.5
   buffer.add(
-    obs, actions, np.array([1.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([1.0], dtype=np.float64),
     np.array([False], dtype=bool), autoreset, np.array([0.5], dtype=np.float32)
   )
   # Step 1 (terminal): r1 = 2.0, v1 = 1.0
   buffer.add(
-    obs, actions, np.array([2.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([2.0], dtype=np.float64),
     np.array([True], dtype=bool), autoreset, np.array([1.0], dtype=np.float32)
   )
 
@@ -124,20 +132,21 @@ def test_episode_boundary_blocks_leakage_across_next_step_reset():
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
+  log_probs = np.array([-0.5], dtype=np.float32)
 
   # Step 0: Terminal step (r = -25.0, v = 5.0, done = True, autoreset = False)
   buffer.add(
-    obs, actions, np.array([-25.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([-25.0], dtype=np.float64),
     np.array([True]), np.array([False]), np.array([5.0], dtype=np.float32)
   )
   # Step 1: Dummy NEXT_STEP reset (r = 0.0, v = 999.0, done = False, reset = True)
   buffer.add(
-    obs, actions, np.array([0.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([0.0], dtype=np.float64),
     np.array([False]), np.array([True]), np.array([999.0], dtype=np.float32)
   )
   # Step 2: First real step of new episode (r = 10.0, v = 2.0)
   buffer.add(
-    obs, actions, np.array([10.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([10.0], dtype=np.float64),
     np.array([False]), np.array([False]), np.array([2.0], dtype=np.float32)
   )
 
@@ -170,15 +179,16 @@ def test_last_autoreset_blocks_final_bootstrap_leakage():
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
+  log_probs = np.array([-0.5], dtype=np.float32)
 
   # Step 0: Non-terminal step.
   buffer.add(
-    obs, actions, np.array([1.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([1.0], dtype=np.float64),
     np.array([False]), np.array([False]), np.array([2.0], dtype=np.float32)
   )
   # Step 1: Terminal step (so last_autoreset = True on exit).
   buffer.add(
-    obs, actions, np.array([50.0], dtype=np.float64),
+    obs, actions, log_probs, np.array([50.0], dtype=np.float64),
     np.array([True]), np.array([False]), np.array([10.0], dtype=np.float32)
   )
 
@@ -204,11 +214,12 @@ def test_get_minibatches_yields_all_samples_with_expected_shapes():
     # rewards = [[1, 2], [11, 12], [21, 22], [31, 32]]
     obs = np.full((n_envs, *obs_shape), step, dtype=np.uint8)
     actions = np.arange(n_envs, dtype=np.int32)
+    log_probs = np.array([-0.1 * (step * 10 + 1), -0.1 * (step * 10 + 2)], dtype=np.float32)
     rewards = np.array([step * 10 + 1, step * 10 + 2], dtype=np.float64)
     dones = np.ones(n_envs, dtype=bool)
     autoreset = np.zeros(n_envs, dtype=bool)
     values = np.zeros(n_envs, dtype=np.float32)
-    buffer.add(obs, actions, rewards, dones, autoreset, values)
+    buffer.add(obs, actions, log_probs, rewards, dones, autoreset, values)
 
   buffer.compute_returns_and_advantages(
     last_values=np.zeros(n_envs, dtype=np.float32),
@@ -221,6 +232,7 @@ def test_get_minibatches_yields_all_samples_with_expected_shapes():
   expected_keys = {
     'obs',
     'actions',
+    'log_probs',
     'advantages',
     'returns',
     'valid_mask',
@@ -229,10 +241,15 @@ def test_get_minibatches_yields_all_samples_with_expected_shapes():
     assert set(batch.keys()) == expected_keys
     assert batch['obs'].shape == (4, *obs_shape)
     assert batch['actions'].shape == (4,)
+    assert batch['log_probs'].shape == (4,)
     assert batch['valid_mask'].shape == (4,)
 
   # Verify all 8 transitions are covered with zero duplicates.
   all_returns = np.concatenate([b['returns'] for b in batches])
   np.testing.assert_allclose(
     np.sort(all_returns), [1.0, 2.0, 11.0, 12.0, 21.0, 22.0, 31.0, 32.0]
+  )
+  all_log_probs = np.concatenate([b['log_probs'] for b in batches])
+  np.testing.assert_allclose(
+    np.sort(all_log_probs), [-3.2, -3.1, -2.2, -2.1, -1.2, -1.1, -0.2, -0.1]
   )

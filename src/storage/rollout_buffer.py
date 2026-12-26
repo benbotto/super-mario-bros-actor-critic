@@ -1,4 +1,4 @@
-from typing import Iterator, Tuple, TypedDict
+from typing import Iterator, TypedDict
 from numpy.typing import NDArray
 import numpy as np
 
@@ -12,16 +12,18 @@ type BoolVector = NDArray[np.bool_]
 class Minibatch(TypedDict):
   obs: ObsBatch
   actions: IntVector
+  log_probs: FloatVector
   advantages: FloatVector
   returns: FloatVector
   valid_mask: FloatVector
+
 
 class RolloutBuffer:
   def __init__(
     self,
     n_steps: int,
     n_envs: int,
-    obs_shape: Tuple[int, int, int],
+    obs_shape: tuple[int, int, int],
     gamma: float,
     gae_lambda: float,
   ):
@@ -33,6 +35,7 @@ class RolloutBuffer:
 
     self._obs = np.zeros((self._n_steps, self._n_envs, *self._obs_shape), dtype=np.uint8)
     self._actions = np.zeros((self._n_steps, self._n_envs), dtype=np.int32)
+    self._log_probs = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._rewards = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._dones = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
     self._valid_masks = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
@@ -53,17 +56,19 @@ class RolloutBuffer:
     self,
     obs: ObsStep,
     actions: IntVector,
+    log_probs: FloatVector,
     rewards: RewardsStep,
     dones: BoolVector,
     autoreset: BoolVector,
     values: FloatVector,
   ) -> None:
-    # numpy will rais an IndexError if _pos >= _n_steps.
+    # numpy will raise an IndexError if _pos >= _n_steps.
     # rewards is returned from AsyncVectorEnv.step as NDArray[np.float64], but
     # the assignment to the preallocated _rewards automatically casts to
     # NDArray[np.float32].
     self._obs[self._pos] = obs
     self._actions[self._pos] = actions
+    self._log_probs[self._pos] = log_probs
     self._rewards[self._pos] = rewards
     self._dones[self._pos] = dones
     self._values[self._pos] = values
@@ -154,6 +159,7 @@ class RolloutBuffer:
 
     obs_flat = self._obs.reshape(total_samples, *self._obs_shape)
     actions_flat = self._actions.reshape(total_samples)
+    log_probs_flat = self._log_probs.reshape(total_samples)
     advantages_flat = self._advantages.reshape(total_samples)
     returns_flat = self._returns.reshape(total_samples)
     masks_flat = self._valid_masks.reshape(total_samples)
@@ -163,6 +169,7 @@ class RolloutBuffer:
       yield {
         'obs': obs_flat[batch_idx],
         'actions': actions_flat[batch_idx],
+        'log_probs': log_probs_flat[batch_idx],
         'advantages': advantages_flat[batch_idx],
         'returns': returns_flat[batch_idx],
         'valid_mask': masks_flat[batch_idx],
