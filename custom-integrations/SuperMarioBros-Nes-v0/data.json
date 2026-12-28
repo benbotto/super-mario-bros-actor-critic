@@ -16,6 +16,10 @@
       "address": 29,
       "type": "|u1"
     },
+    "game_mode": {
+      "address": 1904,
+      "type": "|u1"
+    },
     "level": {
       "address": 1884,
       "type": "|u1"
