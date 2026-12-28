@@ -39,6 +39,12 @@ local function is_flag_get()
   return data.state == 0x04 or data.state == 0x05 or data.event_music == 0x20
 end
 
+local function is_castle_complete()
+  -- game_mode (0x0770): 2 = End current world (set the moment Mario touches the
+  -- axe after Bowser in a castle).
+  return data.game_mode == 2
+end
+
 local function is_warp()
   if prev_world ~= nil and data.world > prev_world then
     -- level (0x075C) is 0-indexed (3 = x-4 castle).
@@ -117,7 +123,7 @@ function reward()
 
   -- Completion (+50) and Death (-25).
   local completion_reward = 0
-  if not completion_rewarded and is_flag_get() then
+  if not completion_rewarded and (is_flag_get() or is_castle_complete()) then
     completion_reward = 50
     completion_rewarded = true
   end
@@ -149,5 +155,6 @@ function done()
     is_dying_or_dead() or
     completion_rewarded or
     is_flag_get() or
+    is_castle_complete() or
     is_warp()
 end

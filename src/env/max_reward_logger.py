@@ -70,4 +70,10 @@ class MaxRewardLogger(Wrapper):
   def is_level_complete(self, info) -> bool:
     # state 4 and 5 are flagpole slide and autowalk to castle.
     # event_music 32 is level ending fanfare.
-    return info['state'] == 4 or info['state'] == 5 or info['event_music'] == 32
+    # game_mode 2 is "End current world"--when Mario gets the axe after Bowser.
+    return (
+      info['state'] == 4 or
+      info['state'] == 5 or
+      info['event_music'] == 32 or
+      info['game_mode'] == 2
+    )
