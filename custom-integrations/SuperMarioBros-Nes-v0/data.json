@@ -64,6 +64,10 @@
       "address": 1878,
       "type": "<u1"
     },
+    "swimming": {
+      "address": 1796,
+      "type": "|u1"
+    },
     "time": {
       "address": 2040,
       "type": ">n3"

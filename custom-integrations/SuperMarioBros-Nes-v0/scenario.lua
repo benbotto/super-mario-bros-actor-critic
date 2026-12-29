@@ -103,15 +103,19 @@ function reward()
   end
 
   -- Horizontal progress reward.
+  -- When swimming forward progress is rewarded.
+  -- Otherwise, when Mario jumps, this reward is escrowed until he lands on the
+  -- ground or on an enemy.
   -- Over 300 ignored for pipe warps.
-  -- When Mario jumps, this reward is escrowed until he lands on the ground or
-  -- on an enemy.
   -- Max distance is about 242px, hence the scaling.
   -- No reward when x velocity is 0 (standing still on a left-right lift).
   local progress_reward = 0
   local dx = curr_x - max_x
   local is_grounded = data.vertical_screen_pos == 1 and data.float == 0
-  if (is_grounded or stomped_enemy) and dx > 0 and data.x_vel > 0 then
+  if data.swimming == 1 and dx > 0 then
+    progress_reward = dx / 4.0
+    max_x = curr_x
+  elseif (is_grounded or stomped_enemy) and dx > 0 and data.x_vel > 0 then
     if dx < 300 then
       progress_reward = dx / 4.0
     end
