@@ -2,23 +2,23 @@ import numpy as np
 import pytest
 from storage import RolloutBuffer
 
-n_envs = 2
+num_envs = 2
 
 @pytest.fixture
 def small_obs():
-  '''Returns a tiny (n_envs, 2, 2, 4) observation array for fast testing.'''
-  return np.ones((n_envs, 2, 2, 4), dtype=np.uint8)
+  '''Returns a tiny (num_envs, 2, 2, 4) observation array for fast testing.'''
+  return np.ones((num_envs, 2, 2, 4), dtype=np.uint8)
 
 def test_add_increments_pos_and_overflow_raises(small_obs):
   buffer = RolloutBuffer(
-    n_steps=2, n_envs=n_envs, obs_shape=(2, 2, 4), gamma=0.98, gae_lambda=0.95
+    num_steps=2, num_envs=num_envs, obs_shape=(2, 2, 4), gamma=0.98, gae_lambda=0.95
   )
-  actions = np.zeros(n_envs, dtype=np.int32)
-  log_probs = np.full(n_envs, -0.5, dtype=np.float32)
-  rewards = np.ones(n_envs, dtype=np.float64)
-  dones = np.zeros(n_envs, dtype=bool)
-  autoreset = np.zeros(n_envs, dtype=bool)
-  values = np.zeros(n_envs, dtype=np.float32)
+  actions = np.zeros(num_envs, dtype=np.int32)
+  log_probs = np.full(num_envs, -0.5, dtype=np.float32)
+  rewards = np.ones(num_envs, dtype=np.float64)
+  dones = np.zeros(num_envs, dtype=bool)
+  autoreset = np.zeros(num_envs, dtype=bool)
+  values = np.zeros(num_envs, dtype=np.float32)
 
   buffer.add(small_obs, actions, log_probs, rewards, dones, autoreset, values)
   assert buffer._pos == 1
@@ -36,14 +36,14 @@ def test_add_increments_pos_and_overflow_raises(small_obs):
 
 def test_autoreset_sets_valid_mask_to_zero(small_obs):
   buffer = RolloutBuffer(
-    n_steps=2, n_envs=2, obs_shape=(2, 2, 4), gamma=0.98, gae_lambda=0.95
+    num_steps=2, num_envs=2, obs_shape=(2, 2, 4), gamma=0.98, gae_lambda=0.95
   )
-  actions = np.zeros(n_envs, dtype=np.int32)
-  log_probs = np.full(n_envs, -0.5, dtype=np.float32)
+  actions = np.zeros(num_envs, dtype=np.int32)
+  log_probs = np.full(num_envs, -0.5, dtype=np.float32)
   rewards = np.array([1.0, 2.0], dtype=np.float64)
   dones = np.array([True, False], dtype=bool)
   autoreset = np.array([False, True], dtype=bool)
-  values = np.zeros(n_envs, dtype=np.float32)
+  values = np.zeros(num_envs, dtype=np.float32)
 
   buffer.add(small_obs, actions, log_probs, rewards, dones, autoreset, values)
 
@@ -56,7 +56,7 @@ Verifies GAE advantages and returns against hand-calculated values.
 """
 def test_gae_computation_without_terminals():
   buffer = RolloutBuffer(
-    n_steps=2, n_envs=1, obs_shape=(2, 2, 1), gamma=0.9, gae_lambda=0.5
+    num_steps=2, num_envs=1, obs_shape=(2, 2, 1), gamma=0.9, gae_lambda=0.5
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
@@ -93,7 +93,7 @@ Basic advantage and cumulative reward summing without discounts (gamma/lambda).
 """
 def test_reward_summing_with_no_discounts():
   buffer = RolloutBuffer(
-    n_steps=2, n_envs=1, obs_shape=(2, 2, 1), gamma=1, gae_lambda=1
+    num_steps=2, num_envs=1, obs_shape=(2, 2, 1), gamma=1, gae_lambda=1
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
@@ -128,7 +128,7 @@ Ensures new episode rewards/values do not leak into the prior episode.
 """
 def test_episode_boundary_blocks_leakage_across_next_step_reset():
   buffer = RolloutBuffer(
-    n_steps=3, n_envs=1, obs_shape=(2, 2, 1), gamma=0.9, gae_lambda=0.95
+    num_steps=3, num_envs=1, obs_shape=(2, 2, 1), gamma=0.9, gae_lambda=0.95
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
@@ -175,7 +175,7 @@ Ignores last_values if the final step ended an episode.
 """
 def test_last_autoreset_blocks_final_bootstrap_leakage():
   buffer = RolloutBuffer(
-    n_steps=2, n_envs=1, obs_shape=(2, 2, 1), gamma=0.9, gae_lambda=0.95
+    num_steps=2, num_envs=1, obs_shape=(2, 2, 1), gamma=0.9, gae_lambda=0.95
   )
   obs = np.zeros((1, 2, 2, 1), dtype=np.uint8)
   actions = np.zeros(1, dtype=np.int32)
@@ -201,29 +201,29 @@ def test_last_autoreset_blocks_final_bootstrap_leakage():
   assert buffer._advantages[1, 0] == pytest.approx(40.0)
 
 def test_get_minibatches_yields_all_samples_with_expected_shapes():
-  n_steps, n_envs = 4, 2
+  num_steps, num_envs = 4, 2
   obs_shape = (2, 2, 4)
   # Using gamma=lambda=1 to simplify calculation, and, below, done=true on every
   # step so that rewards are not accumulated.
   buffer = RolloutBuffer(
-    n_steps=n_steps, n_envs=n_envs, obs_shape=obs_shape, gamma=1.0, gae_lambda=1.0
+    num_steps=num_steps, num_envs=num_envs, obs_shape=obs_shape, gamma=1.0, gae_lambda=1.0
   )
 
-  for step in range(n_steps):
+  for step in range(num_steps):
     # Encode unique IDs into rewards to verify every transition appears once.
     # rewards = [[1, 2], [11, 12], [21, 22], [31, 32]]
-    obs = np.full((n_envs, *obs_shape), step, dtype=np.uint8)
-    actions = np.arange(n_envs, dtype=np.int32)
+    obs = np.full((num_envs, *obs_shape), step, dtype=np.uint8)
+    actions = np.arange(num_envs, dtype=np.int32)
     log_probs = np.array([-0.1 * (step * 10 + 1), -0.1 * (step * 10 + 2)], dtype=np.float32)
     rewards = np.array([step * 10 + 1, step * 10 + 2], dtype=np.float64)
-    dones = np.ones(n_envs, dtype=bool)
-    autoreset = np.zeros(n_envs, dtype=bool)
-    values = np.zeros(n_envs, dtype=np.float32)
+    dones = np.ones(num_envs, dtype=bool)
+    autoreset = np.zeros(num_envs, dtype=bool)
+    values = np.zeros(num_envs, dtype=np.float32)
     buffer.add(obs, actions, log_probs, rewards, dones, autoreset, values)
 
   buffer.compute_returns_and_advantages(
-    last_values=np.zeros(n_envs, dtype=np.float32),
-    last_autoreset=np.zeros(n_envs, dtype=bool),
+    last_values=np.zeros(num_envs, dtype=np.float32),
+    last_autoreset=np.zeros(num_envs, dtype=bool),
   )
 
   batches = list(buffer.get_minibatches(batch_size=4))

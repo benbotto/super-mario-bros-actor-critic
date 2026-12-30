@@ -1,84 +1,47 @@
+from dataclasses import asdict
 from agents import PPOAgent
+from config.configs import TrainConfig
 from config.constants import DATA_DIR, OBS_SHAPE
 from env import AsyncVectorMario
 from models import ActorCriticNetwork
-from pathlib import Path
 from storage import RolloutBuffer
 from time import perf_counter
 import math
 import numpy as np
 
 class Trainer:
-  def __init__(
-    self,
-    save_states: list[str],
-    num_envs: int,
-    num_rollouts: int,
-    rollout_num_steps: int,
-    video_freq: int,
-    learning_rate: float,
-    end_learning_rate: float,
-    vf_coef: float,
-    ent_coef: float,
-    end_ent_coef: float,
-    max_grad_norm: float,
-    gamma: float,
-    gae_lambda: float,
-    sticky_action_prob: float,
-    clip_range: float = 0.2,
-    num_epochs: int = 4,
-    batch_size: int = 512,
-    weights: Path | str | None = None,
-  ):
-    self._save_states = save_states
-    self._num_envs = num_envs
-    self._num_rollouts = num_rollouts
-    self._rollout_num_steps = rollout_num_steps
-    self._num_epochs = num_epochs
-    self._batch_size = batch_size
+  def __init__(self, config: TrainConfig):
+    self._config = config
 
-    total_samples = rollout_num_steps * num_envs
-    minibatches_per_epoch = math.ceil(total_samples / batch_size)
-    updates_per_rollout = num_epochs * minibatches_per_epoch
-    decay_steps = num_rollouts * updates_per_rollout
+    total_samples = config.rollout.num_steps * config.env.num_envs
+    minibatches_per_epoch = math.ceil(total_samples / config.batch_size)
+    updates_per_rollout = config.num_epochs * minibatches_per_epoch
+    decay_steps = config.num_rollouts * updates_per_rollout
 
-    self._envs = AsyncVectorMario(
-      save_states,
-      num_envs,
-      video_freq,
-      sticky_action_prob,
-    )
+    self._envs = AsyncVectorMario(**asdict(config.env))
     model = ActorCriticNetwork(self._envs.single_action_space.n) # type: ignore
     self._agent = PPOAgent(
-      model,
-      learning_rate,
-      end_learning_rate,
-      decay_steps,
-      vf_coef,
-      ent_coef,
-      end_ent_coef,
-      clip_range,
-      max_grad_norm,
+      model=model,
+      decay_steps=decay_steps,
+      **asdict(config.ppo),
     )
     self._buffer = RolloutBuffer(
-      rollout_num_steps,
-      num_envs,
-      OBS_SHAPE,
-      gamma,
-      gae_lambda,
+      obs_shape=OBS_SHAPE,
+      num_envs=config.env.num_envs,
+      **asdict(config.rollout),
     )
 
-    if weights != None:
-      self._agent.load_model(str(weights))
+    if config.weights != None:
+      self._agent.load_model(str(config.weights))
 
   def train(self) -> None:
     obs, _ = self._envs.reset()
-    autoreset = np.zeros(self._num_envs, dtype=bool)
+    autoreset = np.zeros(self._config.env.num_envs, dtype=bool)
     start = perf_counter()
 
-    for rollout in range(self._num_rollouts):
+    for rollout in range(self._config.num_rollouts):
       # Collect n_steps across all parallel environments.
-      for _ in range(self._rollout_num_steps):
+      for _ in range(self._config.rollout.num_steps):
         actions, log_probs, values = self._agent.act(obs)
         next_obs, rewards, terminateds, truncateds, _ = self._envs.step(actions)
         dones = np.logical_or(terminateds, truncateds)
@@ -105,8 +68,8 @@ class Trainer:
       epoch_value_losses: list[float] = []
       epoch_entropies: list[float] = []
 
-      for _ in range(self._num_epochs):
-        for batch in self._buffer.get_minibatches(self._batch_size):
+      for _ in range(self._config.num_epochs):
+        for batch in self._buffer.get_minibatches(self._config.batch_size):
           loss_metrics = self._agent.train_step(batch)
           epoch_policy_losses.append(loss_metrics['policy_loss'])
           epoch_value_losses.append(loss_metrics['value_loss'])
@@ -128,7 +91,7 @@ class Trainer:
         )
 
       if (rollout + 1) % 1000 == 0:
-        save_file = str(DATA_DIR / f'{self._save_states[0]}_r{rollout+1}.keras')
+        save_file = str(DATA_DIR / f'{self._config.env.save_states[0]}_r{rollout+1}.keras')
         print(f'Saving model to {save_file}')
         self._agent.save_model(save_file)
 
@@ -136,6 +99,6 @@ class Trainer:
     self._envs.close()
 
     # Save the final model.
-    save_file = str(DATA_DIR / f'{self._save_states[0]}.keras')
+    save_file = str(DATA_DIR / f'{self._config.env.save_states[0]}.keras')
     print(f'Saving model to {save_file}')
     self._agent.save_model(save_file)

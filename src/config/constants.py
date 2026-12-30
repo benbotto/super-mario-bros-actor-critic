@@ -86,7 +86,12 @@ MAX_GRAD_NORM = 0.5
 # releases A stops the jump short.
 STICKY_ACTION_PROB = 0.0
 
-# For clipped surrogates. This is epsilonn (ε) in the PPO clipped policy loss
+# For clipped surrogates. This is epsilon (ε) in the PPO clipped policy loss
 # formula. It's used to clip the Probability Ratio (r_t(θ)) to the range
 # [1 - ε, 1 + ε].
 CLIP_RANGE = 0.2
+
+# When a rollout is complete, training happens for this many epochs, split into
+# shuffeled batches of size BATCH_SIZE.
+NUM_EPOCHS = 4
+BATCH_SIZE = 512

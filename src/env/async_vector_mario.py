@@ -9,7 +9,7 @@ AsyncVectorEnv with instances of the Mario env.
 class AsyncVectorMario(AsyncVectorEnv):
   def __init__(
     self,
-    states: list[str],
+    save_states: list[str],
     num_envs: int,
     video_freq: int,
     sticky_action_prob: float,
@@ -18,7 +18,7 @@ class AsyncVectorMario(AsyncVectorEnv):
     producers = []
 
     for i in range(num_envs):
-      state = states[i % len(states)]
+      state = save_states[i % len(save_states)]
 
       # Only the first environment for each unique state records videos.
       if video_freq and not state in unique_states:

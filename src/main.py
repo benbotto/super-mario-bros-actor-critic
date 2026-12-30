@@ -1,4 +1,7 @@
+from config.configs import EnvConfig, PPOConfig, RolloutConfig, TrainConfig
 from config.constants import (
+  BATCH_SIZE,
+  CLIP_RANGE,
   END_ENT_BONUS_COEF,
   END_LEARNING_RATE,
   ENT_BONUS_COEF,
@@ -7,6 +10,7 @@ from config.constants import (
   LEARNING_RATE,
   MAX_GRAD_NORM,
   NUM_ENVS,
+  NUM_EPOCHS,
   NUM_ROLLOUTS,
   ROLLOUT_NUM_STEPS,
   STICKY_ACTION_PROB,
@@ -38,7 +42,8 @@ def main():
     '--save-states',
     type=str,
     required=True,
-    help='Name(s) of the level save state(s), comma delimited (default: %(default)s)',
+    help='Name(s) of the level save state(s), comma delimited ' +
+      '(default: %(default)s)',
   )
   train_parser.add_argument(
     '--num-envs',
@@ -87,7 +92,8 @@ def main():
     '--ent-bonus-coef',
     type=float,
     default=ENT_BONUS_COEF,
-    help='Entropy bonus coefficent (default: %(default)s). Controls exploration.',
+    help='Entropy bonus coefficent (default: %(default)s). Controls ' +
+      'exploration.',
   )
   train_parser.add_argument(
     '--end-ent-bonus-coef',
@@ -105,25 +111,48 @@ def main():
     '--gamma',
     type=float,
     default=GAMMA,
-    help='Discount factor: how much to favor future rewards (default: %(default)s).',
+    help='Discount factor: how much to favor future rewards ' +
+      '(default: %(default)s).',
   )
   train_parser.add_argument(
     '--gae-lambda',
     type=float,
     default=GAE_LAMBDA,
-    help='General advantage estimation smoothing factor for bias-variance tradeoff (default: %(default)s).',
+    help='General advantage estimation smoothing factor for bias-variance ' +
+      'tradeoff (default: %(default)s).',
   )
   train_parser.add_argument(
     '--sticky-action-prob',
     type=float,
     default=STICKY_ACTION_PROB,
-    help='Probability of repeating the last action for stochasticity (default: %(default)s).',
+    help='Probability of repeating the last action for stochasticity ' +
+      '(default: %(default)s).',
   )
   train_parser.add_argument(
     '--weights',
     type=str,
     required=False,
     help="Path to a Keras save file."
+  )
+  train_parser.add_argument(
+    '--clip-range',
+    type=float,
+    default=CLIP_RANGE,
+    help='For clipped surrogates. Epsilon in the PPO clipped policy loss ' +
+      'formula (default: %(default)s).',
+  )
+  train_parser.add_argument(
+    '--num-epochs',
+    type=int,
+    default=NUM_EPOCHS,
+    help='Number of epochs to train at the end of each rollout ' +
+      '(default: %(default)s).',
+  )
+  train_parser.add_argument(
+    '--batch-size',
+    type=int,
+    default=BATCH_SIZE,
+    help='Number of samples in each training batch (default: %(default)s).',
   )
 
   # 'evaluate' subcommand (only has common arguments).
@@ -163,29 +192,40 @@ def main():
       f'Gamma: {args.gamma}\n' +
       f'GAE Lambda: {args.gae_lambda}\n'
       f'Sticky action probability: {args.sticky_action_prob}\n' +
-      f'Weights: {args.weights}\n'
+      f'Weights: {args.weights}\n' + \
+      f'Clip range: {args.clip_range}\n' +
+      f'Number of epochs: {args.num_epochs}\n'
+      f'Training batch size: {args.batch_size}\n'
     )
 
-    trainer = Trainer(
-      args.save_states.split(','),
-      args.num_envs,
-      args.num_rollouts,
-      args.rollout_num_steps,
-      args.video_freq,
-      args.learning_rate,
-      args.end_learning_rate,
-      args.value_func_coef,
-      args.ent_bonus_coef,
-      args.end_ent_bonus_coef,
-      args.max_grad_norm,
-      args.gamma,
-      args.gae_lambda,
-      args.sticky_action_prob,
-      .2, # TODO
-      4, # TODO
-      512, # TODO
-      args.weights,
+    config = TrainConfig(
+      env=EnvConfig(
+        save_states=args.save_states.split(','),
+        num_envs=args.num_envs,
+        video_freq=args.video_freq,
+        sticky_action_prob=args.sticky_action_prob,
+      ),
+      ppo=PPOConfig(
+        learning_rate=args.learning_rate,
+        end_learning_rate=args.end_learning_rate,
+        vf_coef=args.value_func_coef,
+        ent_coef=args.ent_bonus_coef,
+        end_ent_coef=args.end_ent_bonus_coef,
+        clip_range=args.clip_range,
+        max_grad_norm=args.max_grad_norm,
+      ),
+      rollout=RolloutConfig(
+        num_steps=args.rollout_num_steps,
+        gamma=args.gamma,
+        gae_lambda=args.gae_lambda,
+      ),
+      num_rollouts=args.num_rollouts,
+      num_epochs=args.num_epochs,
+      batch_size=args.batch_size,
+      weights=args.weights,
     )
+
+    trainer = Trainer(config)
     trainer.train()
   elif args.mode == 'evaluate':
     print('\nStarting evaluation.')

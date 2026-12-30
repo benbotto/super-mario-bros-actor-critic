@@ -20,28 +20,28 @@ class Minibatch(TypedDict):
 class RolloutBuffer:
   def __init__(
     self,
-    n_steps: int,
-    n_envs: int,
+    num_steps: int,
+    num_envs: int,
     obs_shape: tuple[int, int, int],
     gamma: float,
     gae_lambda: float,
   ):
-    self._n_steps = n_steps
-    self._n_envs = n_envs
+    self._num_steps = num_steps
+    self._num_envs = num_envs
     self._obs_shape = obs_shape
     self._gamma = gamma
     self._gae_lambda = gae_lambda
 
-    self._obs = np.zeros((self._n_steps, self._n_envs, *self._obs_shape), dtype=np.uint8)
-    self._actions = np.zeros((self._n_steps, self._n_envs), dtype=np.int32)
-    self._log_probs = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
-    self._rewards = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
-    self._dones = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
-    self._valid_masks = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
-    self._values = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
+    self._obs = np.zeros((self._num_steps, self._num_envs, *self._obs_shape), dtype=np.uint8)
+    self._actions = np.zeros((self._num_steps, self._num_envs), dtype=np.int32)
+    self._log_probs = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
+    self._rewards = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
+    self._dones = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
+    self._valid_masks = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
+    self._values = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
 
-    self._advantages = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
-    self._returns = np.zeros((self._n_steps, self._n_envs), dtype=np.float32)
+    self._advantages = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
+    self._returns = np.zeros((self._num_steps, self._num_envs), dtype=np.float32)
 
     self._pos = 0
 
@@ -61,7 +61,7 @@ class RolloutBuffer:
     autoreset: BoolVector,
     values: FloatVector,
   ) -> None:
-    # numpy will raise an IndexError if _pos >= _n_steps.
+    # numpy will raise an IndexError if _pos >= _num_steps.
     # rewards is returned from AsyncVectorEnv.step as NDArray[np.float64], but
     # the assignment to the preallocated _rewards automatically casts to
     # NDArray[np.float32].
@@ -117,14 +117,14 @@ class RolloutBuffer:
     last_values: FloatVector,
     last_autoreset: BoolVector,
   ) -> None:
-    last_gae = np.zeros(self._n_envs, dtype=np.float32)
+    last_gae = np.zeros(self._num_envs, dtype=np.float32)
 
-    for step in reversed(range(self._n_steps)):
+    for step in reversed(range(self._num_steps)):
       # On a done step, last_gae (and thus advantage) is just
       # return[step] - value[step], and the return is just the reward.
       next_non_terminal = 1.0 - self._dones[step]
 
-      if step == self._n_steps - 1:
+      if step == self._num_steps - 1:
         # Set-wise next_values = last_autoreset ? 0 : last_values.
         next_values = np.where(last_autoreset, 0.0, last_values)
       else:
@@ -147,13 +147,14 @@ class RolloutBuffer:
     self._returns = self._advantages + self._values
 
   """
-  Flattens (n_steps, n_envs) and yields shuffled minibatches with valid_mask.
+  Flattens (num_steps, num_envs) and yields shuffled minibatches with
+  valid_mask.
   """
   def get_minibatches(self, batch_size: int) -> Iterator[Minibatch]:
-    if self._pos != self._n_steps:
+    if self._pos != self._num_steps:
       raise ValueError('Attempt to get minibatches on a partial ReplayBuffer.')
 
-    total_samples = self._n_steps * self._n_envs
+    total_samples = self._num_steps * self._num_envs
     indices = np.random.permutation(total_samples)
 
     obs_flat = self._obs.reshape(total_samples, *self._obs_shape)
