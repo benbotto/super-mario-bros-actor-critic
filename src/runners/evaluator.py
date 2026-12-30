@@ -8,13 +8,13 @@ class Evaluator:
   def __init__(
     self,
     save_state: str,
-    model_save_file: Path | str,
+    weights: Path | str,
   ):
     self._env = Mario(save_state, video_freq=1)
     model = ActorCriticNetwork(self._env.action_space.n) # type: ignore
     self._agent = PPOAgent(model)
 
-    self._agent.load_model(str(model_save_file))
+    self._agent.load_model(str(weights))
 
   def evaluate(self):
     obs, _ = self._env.reset()

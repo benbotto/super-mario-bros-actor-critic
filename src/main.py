@@ -119,6 +119,12 @@ def main():
     default=STICKY_ACTION_PROB,
     help='Probability of repeating the last action for stochasticity (default: %(default)s).',
   )
+  train_parser.add_argument(
+    '--weights',
+    type=str,
+    required=False,
+    help="Path to a Keras save file."
+  )
 
   # 'evaluate' subcommand (only has common arguments).
   eval_parser = subparsers.add_parser(
@@ -133,7 +139,7 @@ def main():
     help='Name of the level save state (default: %(default)s)',
   )
   eval_parser.add_argument(
-    '--model-save-file',
+    '--weights',
     type=str,
     required=True,
     help="Path to a Keras save file."
@@ -156,7 +162,8 @@ def main():
       f'Max gradient norm: {args.max_grad_norm}\n' +
       f'Gamma: {args.gamma}\n' +
       f'GAE Lambda: {args.gae_lambda}\n'
-      f'Sticky action probability: {args.sticky_action_prob}\n'
+      f'Sticky action probability: {args.sticky_action_prob}\n' +
+      f'Weights: {args.weights}\n'
     )
 
     trainer = Trainer(
@@ -174,16 +181,20 @@ def main():
       args.gamma,
       args.gae_lambda,
       args.sticky_action_prob,
+      .2, # TODO
+      4, # TODO
+      512, # TODO
+      args.weights,
     )
     trainer.train()
   elif args.mode == 'evaluate':
     print('\nStarting evaluation.')
     print(
       f'Save state: {args.save_state}\n' +
-      f'Model save file: {args.model_save_file}\n'
+      f'Weights: {args.weights}\n'
     )
 
-    evaluator = Evaluator(args.save_state, args.model_save_file)
+    evaluator = Evaluator(args.save_state, args.weights)
     evaluator.evaluate()
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@ from agents import PPOAgent
 from config.constants import DATA_DIR, OBS_SHAPE
 from env import AsyncVectorMario
 from models import ActorCriticNetwork
+from pathlib import Path
 from storage import RolloutBuffer
 from time import perf_counter
 import math
@@ -27,6 +28,7 @@ class Trainer:
     clip_range: float = 0.2,
     num_epochs: int = 4,
     batch_size: int = 512,
+    weights: Path | str | None = None,
   ):
     self._save_states = save_states
     self._num_envs = num_envs
@@ -65,6 +67,9 @@ class Trainer:
       gamma,
       gae_lambda,
     )
+
+    if weights != None:
+      self._agent.load_model(str(weights))
 
   def train(self) -> None:
     obs, _ = self._envs.reset()
