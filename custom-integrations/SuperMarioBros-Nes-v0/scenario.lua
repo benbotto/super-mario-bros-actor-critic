@@ -1,4 +1,5 @@
 local max_x = nil
+local last_stomp_max_x = nil
 local prev_time = nil
 local prev_score = nil
 local prev_coins = nil
@@ -8,6 +9,7 @@ local prev_world = nil
 local prev_level = nil
 local dead_penalized = false
 local completion_rewarded = false
+local stagnant_frames = 0
 
 local function get_x()
   return data.xscrollHi * 256 + data.xscrollLo
@@ -72,6 +74,7 @@ function reward()
 
   if max_x == nil then
     max_x = curr_x
+    last_stomp_max_x = curr_x - 32
     prev_time = data.time
     prev_score = curr_score
     prev_powerup = curr_powerup
@@ -89,17 +92,20 @@ function reward()
     d_coins = d_coins + 100
   end
   if d_coins > 0 then
-    coin_reward = d_coins * 5
+    coin_reward = d_coins / 2
   end
 
   -- Score reward for killing enemies. Bricks give 50 points, and they're
   -- ignored. Enemies give 100, 200, 300, ...
+  -- Gated on advancing > 32px (2 tiles) past the last stomp to prevent shell
+  -- farming between pipes/on stairs.
   local d_score = curr_score - prev_score
   local gained_powerup = curr_powerup > prev_powerup
   local stomped_enemy = d_score >= 100 and d_coins == 0 and not gained_powerup
   local score_reward = 0
-  if stomped_enemy then
+  if stomped_enemy and curr_x >= last_stomp_max_x + 32 then
     score_reward = 15.0
+    last_stomp_max_x = curr_x
   end
 
   -- Horizontal progress reward.
@@ -112,14 +118,39 @@ function reward()
   local progress_reward = 0
   local dx = curr_x - max_x
   local is_grounded = data.vertical_screen_pos == 1 and data.float == 0
-  if data.swimming == 1 and dx > 0 then
-    progress_reward = dx / 4.0
-    max_x = curr_x
-  elseif (is_grounded or stomped_enemy) and dx > 0 and data.x_vel > 0 then
-    if dx < 300 then
+  if dx > 0 then
+    if data.swimming == 1 then
       progress_reward = dx / 4.0
+      max_x = curr_x
+    elseif (is_grounded or stomped_enemy) and data.x_vel > 0 then
+      if dx < 300 then
+        progress_reward = dx / 4.0
+      end
+      max_x = curr_x
     end
-    max_x = curr_x
+  end
+
+  -- Number of frames with no forward progress and no coins, like if Mario's
+  -- stuck next to a pipe. This causes early termination because the
+  -- RolloutBuffer gets filled with repetitive garbage otherwise.
+  if progress_reward > 0 or coin_reward > 0 then
+    stagnant_frames = 0
+  else
+    stagnant_frames = stagnant_frames + 1
+  end
+
+  -- Pause stagnation timer and sync x-frontiers during non-gameplay states
+  -- (0x08 is normal, 0x00 = black screen area load, 0x02/0x03/0x07 = pipe
+  -- entry/exit, etc.).
+  local in_transition = data.state ~= 0x08 and not is_dying_or_dead()
+  if in_transition then
+    stagnant_frames = 0
+    -- This happens when Mario goes through an L pipe at the end of an
+    -- underground level. x decreases.
+    if curr_x < max_x - 32 then
+      max_x = curr_x
+      last_stomp_max_x = curr_x - 32
+    end
   end
 
   -- Time penalty every frame.
@@ -132,8 +163,10 @@ function reward()
     completion_rewarded = true
   end
 
+  -- Death penalty if Mario dies, or spends about 5 seconds (300 frames) in the
+  -- same spot.
   local death_penalty = 0
-  if not dead_penalized and is_dying_or_dead() then
+  if not dead_penalized and (is_dying_or_dead() or stagnant_frames >= 300) then
     death_penalty = -25
     dead_penalized = true
   end
