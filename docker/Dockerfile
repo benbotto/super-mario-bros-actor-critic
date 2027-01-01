@@ -6,9 +6,13 @@ ENV PATH="/home/dev/.local/bin:$PATH"
 
 WORKDIR /app
 
+# Lua installed for testing the scenario.lua reward/done script.
+RUN apt-get update && apt-get install -yq lua5.4 \
+  && rm -rf /var/lib/apt/lists/*
+
 # Container runs as uid:gid 1000:1000 by default.
 RUN groupadd -g 1000 dev && \
-    useradd -u 1000 -g dev -m -s /bin/bash dev
+  useradd -u 1000 -g dev -m -s /bin/bash dev
 
 USER dev
 
@@ -24,7 +28,8 @@ RUN pip install --upgrade \
   watchfiles==1.3.0 \
   moviepy==2.2.1 \
   pytest==9.2.0 \
-  matplotlib==3.11.2
+  matplotlib==3.11.2 \
+  "numpy<2.6.0"
 
 ENTRYPOINT [ "python" ]
 CMD [ "src/main.py", "train" ]
