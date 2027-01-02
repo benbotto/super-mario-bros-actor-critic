@@ -258,9 +258,44 @@ function tests.test_stagnation_timeout_terminates()
     assert_eq(env.done(), false, 'Not done before 300')
   end
 
-  -- Frame 300 triggers -25.0 - 0.1 = -25.1
+  -- Frame 300 triggers -25.0 - 0.1 = -25.1 even though there's a 15px move
+  -- (less than one tile back-up).
+  set_x(env, 85)
   assert_close(env.reward(), -25.1, '300th stagnant frame penalty')
   assert_eq(env.done(), true, 'Done at 300 stagnant frames')
+end
+
+-- No stagnant timeout if Mario moves a tile.
+function tests.test_no_stagnation_during_exploration()
+  local env = create_env(script_path)
+  set_x(env, 100)
+  env.reward()
+
+  for i = 1, 299 do
+    assert_close(env.reward(), -0.1, 'Frame ' .. i)
+    assert_eq(env.done(), false, 'Not done before 300')
+  end
+
+  -- Move exactly one tile back--no timeout.
+  set_x(env, 84)
+  assert_close(env.reward(), -0.1, 'No stagnation penalty')
+end
+
+-- Long-term stagnation.
+function tests.test_long_term_stagnation()
+  local env = create_env(script_path)
+  set_x(env, 100)
+  env.reward()
+
+  for i = 1, 599 do
+    -- Move back and forth between 84 and 100, one tile back and forth without
+    -- advancing max_x.
+    set_x(env, i % 2 == 0 and 84 or 100)
+    assert_close(env.reward(), -0.1, 'Frame ' .. i)
+    assert_eq(env.done(), false, 'Not done before 1200')
+  end
+
+  assert_close(env.reward(), -25.1, 'Stagnation penalty')
 end
 
 -- Death, flagpole, castle axe, and warp termination checks.

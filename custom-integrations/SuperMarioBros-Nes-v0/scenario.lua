@@ -10,10 +10,10 @@ local state = {
   initialized = false,
   max_x = 0,
   last_stomp_x = 0,
+  stagnant_x = 0,
   stagnant_frames = 0,
-  dead_penalized = false,
-  completion_rewarded = false,
-  warped = false,
+  total_stagnant_frames = 0,
+  terminated = false,
   prev = {
     time = 0,
     score = 0,
@@ -52,7 +52,7 @@ local function is_dying_or_dead()
   if data.state == 0x06 or data.state == 0x0B or data.vertical_screen_pos > 1 then
     return true
   end
-  return state.initialized and data.lives < state.prev.lives
+  return data.lives < state.prev.lives
 end
 
 local function is_level_complete()
@@ -64,11 +64,8 @@ local function is_level_complete()
 end
 
 local function is_warp()
-  if not state.initialized or data.world <= state.prev.world then
-    return false
-  end
   -- level (0x075C) is 0-indexed (3 = x-4 castle).
-  return state.prev.level ~= 3
+  return data.world > state.prev.world and state.prev.level ~= 3
 end
 
 -- ============================================================================
@@ -79,6 +76,9 @@ local function sync_state(curr)
     state.initialized = true
     state.max_x = curr.x
     state.last_stomp_x = curr.x - TILE_SIZE * 2
+    state.stagnant_x = curr.x
+    state.stagnant_frames = 0
+    state.total_stagnant_frames = 0
     state.prev = {
       time = curr.time,
       score = curr.score,
@@ -91,11 +91,11 @@ local function sync_state(curr)
     return false
   end
 
-  -- Handle area transitions (0x00 black screen load, 0x02/0x03/0x07 pipes,
-  -- etc.).
+  -- Handle area transitions by resetting x frontiers.
   if curr.in_transition and curr.x < state.max_x - TILE_SIZE * 2 then
     state.max_x = curr.x
     state.last_stomp_x = curr.x - TILE_SIZE * 2
+    state.stagnant_x = curr.x
   end
 
   return true
@@ -133,7 +133,7 @@ local function build_frame_context()
 end
 
 -- ============================================================================
--- Individual Reward Components (Pure & Self-Contained)
+-- Individual Reward Components
 -- ============================================================================
 local function calc_progress_reward(ctx)
   local dx = ctx.x - state.max_x
@@ -180,18 +180,47 @@ local function calc_stomp_reward(ctx)
   return 0
 end
 
-local function calc_terminal_reward()
-  if not state.completion_rewarded and is_level_complete() then
-    state.completion_rewarded = true
+local function calc_terminal_reward(ctx, r_progress)
+  -- Don't return terminal reward multiple times (FrameSkip env).
+  if state.terminated then
+    return 0
+  end
+
+  -- Got the flag or the axe past Bowser.
+  if is_level_complete() then
+    state.terminated = true
     return 50.0
   end
 
-  if not state.dead_penalized and
-    (is_dying_or_dead() or state.stagnant_frames >= ONE_SEC * 5) then
-    state.dead_penalized = true
-    return -25.0
+  -- Terminal flag on warp zone, e.g. the three pipes at the end of 1-2.
+  if is_warp() then
+    state.terminated = true
+    return 0
   end
 
+  -- If Mario hasn't moved a single tile, then he's stagnant and the episode
+  -- will be terminated after some time.
+  if ctx.in_transition or math.abs(ctx.x - state.stagnant_x) >= TILE_SIZE then
+    state.stagnant_x = ctx.x
+    state.stagnant_frames = 0
+  else
+    state.stagnant_frames = state.stagnant_frames + 1
+  end
+
+  -- Even if exploring, after a long time without advancing max_x terminate the
+  -- episode.
+  if ctx.in_transition or r_progress > 0 then
+    state.total_stagnant_frames = 0
+  else
+    state.total_stagnant_frames = state.total_stagnant_frames + 1
+  end
+
+  if is_dying_or_dead() or
+    state.stagnant_frames >= ONE_SEC * 5 or
+    state.total_stagnant_frames >= ONE_SEC * 10 then
+    state.terminated = true
+    return -25.0
+  end
   return 0
 end
 
@@ -208,22 +237,9 @@ function reward()
   local r_coin = calc_coin_reward(ctx)
   local r_stomp = calc_stomp_reward(ctx)
   local r_time = -0.1
+  local r_terminal = calc_terminal_reward(ctx, r_progress)
 
-  -- Mario's stagnant if he hasn't moved or gotten coins.
-  if ctx.in_transition or r_progress > 0 then
-    state.stagnant_frames = 0
-  else
-    state.stagnant_frames = state.stagnant_frames + 1
-  end
-
-  -- Terminal check runs after stagnant_frames is updated for this frame.
-  local r_terminal = calc_terminal_reward()
-
-  if not state.warped and is_warp() then
-    state.warped = true
-  end
-
-  -- Snapshot previous frame values in one place.
+  -- Snapshot previous frame values.
   state.prev.time = ctx.time
   state.prev.score = ctx.score
   state.prev.coins = ctx.coins
@@ -236,6 +252,5 @@ function reward()
 end
 
 function done()
-  return state.initialized
-    and (state.dead_penalized or state.completion_rewarded or state.warped)
+  return state.terminated
 end
